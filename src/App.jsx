@@ -79,7 +79,19 @@ export default function App() {
       setSearching(true)
       setSearchError('')
       try {
-        if (youtubeApiKey) {
+        if (musicKit) {
+          const result = await musicKit.api.search({ term, types: ['songs'], limit: 30 })
+          if (controller.signal.aborted) return
+          const songs = result?.songs?.data || result?.data?.results?.songs?.data || []
+          setSearchTracks(songs.map(item => ({
+            id: 'apple-' + item.id, appleMusicId: item.id,
+            title: item.attributes?.name || 'Unknown track',
+            artist: item.attributes?.artistName || 'Unknown artist',
+            mood: 'All', genre: item.attributes?.genreNames?.[0] || 'Music',
+            cover: (item.attributes?.artwork?.url || '').replace('{w}', '600').replace('{h}', '600'),
+            audio: '', previewUnavailable: false
+          })))
+        } else if (youtubeApiKey) {
           const params = new URLSearchParams({
             part: 'snippet', q: term + ' official music video', type: 'video',
             videoCategoryId: '10', maxResults: '20', key: youtubeApiKey
@@ -95,18 +107,6 @@ export default function App() {
             mood: 'All', genre: 'YouTube Music video',
             cover: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || '',
             audio: ''
-          })))
-        } else if (musicKit) {
-          const result = await musicKit.api.search({ term, types: ['songs'], limit: 30 })
-          if (controller.signal.aborted) return
-          const songs = result?.songs?.data || result?.data?.results?.songs?.data || []
-          setSearchTracks(songs.map(item => ({
-            id: 'apple-' + item.id, appleMusicId: item.id,
-            title: item.attributes?.name || 'Unknown track',
-            artist: item.attributes?.artistName || 'Unknown artist',
-            mood: 'All', genre: item.attributes?.genreNames?.[0] || 'Music',
-            cover: (item.attributes?.artwork?.url || '').replace('{w}', '600').replace('{h}', '600'),
-            audio: '', previewUnavailable: false
           })))
         } else {
           const response = await fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(term) + '&entity=song&limit=30', { signal: controller.signal })
@@ -328,7 +328,7 @@ export default function App() {
       <div className="nav-label playlists-label">YOUR COLLECTION <button onClick={addPlaylist}><Plus size={16}/></button></div>{playlists.map(p => <button key={p.id} className={activeList === p.name ? 'nav active' : 'nav'} onClick={() => setActiveList(p.name)}><Music2/> {p.name}</button>)}
       <div className="side-note"><Sparkles size={17}/><b>Your sound, your mood.</b><span>Discover something that feels right.</span></div>
     </aside>
-    <main className="main"><header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><button className="yt-open" onClick={() => window.open('https://music.youtube.com/', '_blank', 'noopener,noreferrer')}>YouTube Music ↗</button><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
+    <main className="main"><header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><button className="yt-open" onClick={signInToAppleMusic} disabled={!musicKit}>{appleMusicAuthorized ? 'Apple Music connected ✓' : 'Connect Apple Music'}</button><button className="yt-open" onClick={() => window.open('https://music.youtube.com/', '_blank', 'noopener,noreferrer')}>YouTube Music ↗</button><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
 <section className="youtube-link-box"><div><b>Play a full song</b><span>Paste a YouTube or YouTube Music video link.</span></div><div className="youtube-link-entry"><input value={youtubeUrl} onChange={e => { setYoutubeUrl(e.target.value); setYoutubeLinkError('') }} placeholder="Paste YouTube video link here"/><button onClick={playYouTubeLink}>Play video</button></div>{youtubeLinkError && <small>{youtubeLinkError}</small>}</section>
       <section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">TUNE INTO YOU</div><h2>What's your mood?</h2></div></div><div className="moods">{moods.map(m => <button key={m} className={mood === m ? 'mood selected' : 'mood'} onClick={() => setMood(m)}>{m === 'Chill' ? '🌊' : m === 'Happy' ? '☀️' : m === 'Sad' ? '🌧️' : m === 'Focus' ? '🎧' : '✦'} {m}</button>)}</div></section>
