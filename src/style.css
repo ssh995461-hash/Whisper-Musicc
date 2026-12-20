@@ -23,3 +23,5 @@
 .now-playing-controls .big-play svg{width:27px;height:27px}
 .now-playing-note{text-align:center;color:#8d8498;font-size:10px;letter-spacing:.5px}
 @media(min-width:700px){.now-playing-content{width:min(390px,90vw)}}
+
+.track-actions{display:flex;align-items:center;gap:9px}.track-bottom .yt-open{color:#f0d8ff;background:#392447;border:1px solid #8755a1;border-radius:7px;padding:5px 7px;font-size:9px;white-space:nowrap}
