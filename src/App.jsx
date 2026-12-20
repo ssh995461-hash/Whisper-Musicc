@@ -14,6 +14,8 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 
 export default function App() {
   const [query, setQuery] = useState('')
+  const [youtubeUrl, setYoutubeUrl] = useState('')
+  const [youtubeLinkError, setYoutubeLinkError] = useState('')
   const [searchTracks, setSearchTracks] = useState([])
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState('')
@@ -279,6 +281,20 @@ export default function App() {
   const addPlaylist = () => { const name = prompt('Name your playlist'); if (name?.trim()) setPlaylists(v => [...v, { id: Date.now(), name: name.trim(), ids: [] }]) }
   const addToPlaylist = id => { const target = playlists[0]; if (target) setPlaylists(v => v.map(p => p.id === target.id ? { ...p, ids: [...new Set([...p.ids, id])] } : p)); alert('Added to ' + (target?.name || 'playlist')) }
   const openInYouTubeMusic = t => { const url = 'https://music.youtube.com/search?q=' + encodeURIComponent(t.title + ' ' + t.artist); window.open(url, '_blank', 'noopener,noreferrer') }
+  const playYouTubeLink = () => {
+    try {
+      const url = new URL(youtubeUrl.trim())
+      const host = url.hostname.replace(/^www\\./, '').toLowerCase()
+      let videoId = ''
+      if (host === 'youtu.be') videoId = url.pathname.split('/').filter(Boolean)[0] || ''
+      else if (['youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(host)) {
+        videoId = url.searchParams.get('v') || (url.pathname.match(/^\\/(?:embed|shorts)\\/([^/?]+)/) || [])[1] || ''
+      }
+      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new Error('Paste a valid YouTube or YouTube Music video link.')
+      const track = { id: 'youtube-' + videoId, youtubeVideoId: videoId, title: 'YouTube music video', artist: 'YouTube', mood: 'All', genre: 'YouTube', cover: tracks[0].cover, audio: '' }
+      setCurrent(track); setProgress(0); setPlaying(false); setPlaybackError(''); setYoutubeLinkError(''); setShowNowPlaying(true)
+    } catch (error) { setYoutubeLinkError(error.message || 'Paste a valid YouTube video link.') }
+  }
   const next = () => { const list = current.appleMusicId ? searchTracks : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i + 1 + list.length) % list.length]) }
   const prev = () => { const list = current.appleMusicId ? searchTracks : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i - 1 + list.length) % list.length]) }
   return <div className="app">
@@ -288,7 +304,8 @@ export default function App() {
       <div className="side-note"><Sparkles size={17}/><b>Your sound, your mood.</b><span>Discover something that feels right.</span></div>
     </aside>
     <main className="main"><header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><button className="yt-open" onClick={() => window.open('https://music.youtube.com/', '_blank', 'noopener,noreferrer')}>YouTube Music ↗</button><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
-<section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
+<section className="youtube-link-box"><div><b>Play a full song</b><span>Paste a YouTube or YouTube Music video link.</span></div><div className="youtube-link-entry"><input value={youtubeUrl} onChange={e => { setYoutubeUrl(e.target.value); setYoutubeLinkError('') }} placeholder="Paste YouTube video link here"/><button onClick={playYouTubeLink}>Play video</button></div>{youtubeLinkError && <small>{youtubeLinkError}</small>}</section>
+      <section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">TUNE INTO YOU</div><h2>What's your mood?</h2></div></div><div className="moods">{moods.map(m => <button key={m} className={mood === m ? 'mood selected' : 'mood'} onClick={() => setMood(m)}>{m === 'Chill' ? '🌊' : m === 'Happy' ? '☀️' : m === 'Sad' ? '🌧️' : m === 'Focus' ? '🎧' : '✦'} {m}</button>)}</div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? (youtubeApiKey ? 'YOUTUBE MUSIC SEARCH' : 'MUSIC CATALOGUE') : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!!t.previewUnavailable} title={t.youtubeVideoId ? "Play YouTube video" : t.previewUnavailable ? "Preview unavailable" : "Play preview"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><div className="track-actions"><button className="yt-open" onClick={() => t.youtubeVideoId ? choose(t) : t.appleMusicId ? choose(t) : openInYouTubeMusic(t)}>{t.youtubeVideoId ? 'Play in WHISPER' : t.appleMusicId ? 'Play full track' : 'YouTube Music ↗'}</button><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
     </main>
