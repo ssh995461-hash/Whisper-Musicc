@@ -281,18 +281,34 @@ export default function App() {
   const addPlaylist = () => { const name = prompt('Name your playlist'); if (name?.trim()) setPlaylists(v => [...v, { id: Date.now(), name: name.trim(), ids: [] }]) }
   const addToPlaylist = id => { const target = playlists[0]; if (target) setPlaylists(v => v.map(p => p.id === target.id ? { ...p, ids: [...new Set([...p.ids, id])] } : p)); alert('Added to ' + (target?.name || 'playlist')) }
   const openInYouTubeMusic = t => { const url = 'https://music.youtube.com/search?q=' + encodeURIComponent(t.title + ' ' + t.artist); window.open(url, '_blank', 'noopener,noreferrer') }
-  const playYouTubeLink = () => {
+  const playYouTubeLink = async () => {
     try {
       const url = new URL(youtubeUrl.trim())
-      const host = url.hostname.replace(/^www\\./, '').toLowerCase()
+      if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Use a valid YouTube video link.')
+      const host = url.hostname.toLowerCase().replace(/^www\./, '')
       let videoId = ''
       if (host === 'youtu.be') videoId = url.pathname.split('/').filter(Boolean)[0] || ''
       else if (['youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(host)) {
-        videoId = url.searchParams.get('v') || (url.pathname.match(/^\\/(?:embed|shorts)\\/([^/?]+)/) || [])[1] || ''
-      }
-      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new Error('Paste a valid YouTube or YouTube Music video link.')
+        const parts = url.pathname.split('/').filter(Boolean)
+        videoId = url.searchParams.get('v') || (['embed', 'shorts', 'live'].includes(parts[0]) ? parts[1] : '')
+      } else throw new Error('Use a YouTube or YouTube Music video link.')
+      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new Error('Paste a valid YouTube video link.')
       const track = { id: 'youtube-' + videoId, youtubeVideoId: videoId, title: 'YouTube music video', artist: 'YouTube', mood: 'All', genre: 'YouTube', cover: tracks[0].cover, audio: '' }
       setCurrent(track); setProgress(0); setPlaying(false); setPlaybackError(''); setYoutubeLinkError(''); setShowNowPlaying(true)
+      try {
+        const response = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + videoId))
+        if (response.ok) {
+          const info = await response.json()
+          setCurrent(previous => previous.youtubeVideoId === videoId ? {
+            ...previous,
+            title: info.title || previous.title,
+            artist: info.author_name || previous.artist,
+            cover: info.thumbnail_url || previous.cover
+          } : previous)
+        }
+      } catch {
+        // Keep the video playable even when YouTube metadata is unavailable.
+      }
     } catch (error) { setYoutubeLinkError(error.message || 'Paste a valid YouTube video link.') }
   }
   const next = () => { const list = current.appleMusicId ? searchTracks : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i + 1 + list.length) % list.length]) }
