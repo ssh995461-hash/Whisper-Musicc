@@ -14,6 +14,7 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 
 export default function App() {
   const [query, setQuery] = useState('')
+  const [showIntro, setShowIntro] = useState(true)
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [youtubeLinkError, setYoutubeLinkError] = useState('')
   const [searchTracks, setSearchTracks] = useState([])
@@ -37,6 +38,10 @@ export default function App() {
   const audiusApiKey = import.meta.env.VITE_AUDIUS_API_KEY || ''
   const appleMusicToken = import.meta.env.VITE_APPLE_MUSIC_DEVELOPER_TOKEN || ''
   const audio = useRef(null)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowIntro(false), 3000)
+    return () => window.clearTimeout(timer)
+  }, [])
   useEffect(() => {
     if (!appleMusicToken) {
       setAppleMusicError('Apple Music needs a developer token. Configure VITE_APPLE_MUSIC_DEVELOPER_TOKEN in StackBlitz.')
@@ -407,6 +412,15 @@ export default function App() {
   const [themeA, themeB, themeGlow] = themeByMood[current.mood] || themeByMood.All;
   const appTheme = { '--music-accent': themeA, '--music-accent-2': themeB, '--music-glow': themeGlow };
   return <div className="app" style={appTheme}>
+    {showIntro && <div className="intro-screen" role="status" aria-live="polite">
+      <div className="intro-glow intro-glow-one"/><div className="intro-glow intro-glow-two"/>
+      <div className="intro-content">
+        <div className="intro-logo"><Headphones size={38}/><span className="intro-eq"><i/><i/><i/><i/><i/></span></div>
+        <div className="intro-wordmark">whisper<span>.</span></div>
+        <p className="intro-message">Instead of listening to <strong>pads ki aunty ka whisper</strong>,<br/> listen to <strong>this Whisper.</strong></p>
+        <div className="intro-loading"><i/></div>
+      </div>
+    </div>}
     <aside className="sidebar"><div className="brand"><span className="brand-icon"><Headphones size={21}/></span> whisper<span className="dot">.</span></div>
       <div className="nav-label">MENU</div><button className={activeList === 'Home' ? 'nav active' : 'nav'} onClick={() => setActiveList('Home')}><Home/> Home</button><button className={activeList === 'Search' ? 'nav active' : 'nav'} onClick={() => setActiveList('Search')}><Search/> Explore</button><button className={activeList === 'Liked Songs' ? 'nav active' : 'nav'} onClick={() => setActiveList('Liked Songs')}><Heart/> Liked Songs</button>
       <div className="nav-label playlists-label">YOUR COLLECTION <button onClick={addPlaylist}><Plus size={16}/></button></div>{playlists.map(p => <button key={p.id} className={activeList === p.name ? 'nav active' : 'nav'} onClick={() => setActiveList(p.name)}><Music2/> {p.name}</button>)}
