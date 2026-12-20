@@ -38,3 +38,61 @@
 .youtube-link-entry button{border:0;border-radius:8px;background:#eed8ff;color:#261531;font-size:11px;font-weight:800;padding:0 14px;white-space:nowrap;cursor:pointer}
 .youtube-link-box small{flex-basis:100%;color:#ffb4b4;font-size:11px}
 @media(max-width:620px){.youtube-link-box{align-items:stretch}.youtube-link-entry{max-width:none}.youtube-link-entry button{padding:0 10px}}
+
+
+/* WHISPER Spotify-inspired refresh: original branding, dark surfaces and vivid green accents */
+:root{color-scheme:dark}
+body{background:#090b0a;color:#f5f7f5}
+.sidebar{background:#050706;border-right:0}
+.brand-icon{background:#1ed760;color:#061108}
+.dot{color:#1ed760}
+.nav{color:#aaa}
+.nav.active,.nav:hover{background:#202a23;color:#fff}
+.nav.active svg{color:#1ed760}
+.playlists-label button{color:#1ed760}
+.side-note{background:linear-gradient(145deg,#17241b,#101511);border-color:#26352a;color:#b8f5ca}
+.main{background:linear-gradient(180deg,#18251d 0,#101512 290px,#090b0a 560px);min-height:100vh}
+h1,h2{color:#fff}
+header p{color:#b7c0b8}
+.search{background:#fff;color:#171a18;border:0;border-radius:24px}
+.search input{color:#171a18}
+.search input::placeholder{color:#6c746e}
+.yt-open{color:#d8ffe3}
+.hero{background:linear-gradient(110deg,#193a28,#102218 62%,#0b120e);border:1px solid #ffffff12}
+.pill{color:#c9f8d5;background:#1ed76018;border-color:#1ed76044}
+.hero h2 em{color:#1ed760}
+.primary{background:#1ed760;color:#07130a;border-radius:30px}
+.primary:hover,.youtube-link-entry button:hover{background:#45e783;transform:scale(1.02)}
+.orb1{background:#1ed76024}.orb2{background:#b7ffd51a}
+.vinyl div{background:linear-gradient(135deg,#1ed760,#0e7d3a)}
+.mood{background:#171c18;border-color:#ffffff18;color:#d0d7d1}
+.mood.selected{background:#1ed760;color:#061108;border-color:#1ed760}
+.track{background:#151a16;border:1px solid #ffffff0a;border-radius:12px}
+.track:hover{background:#222a24;transform:translateY(-3px)}
+.cover-wrap{border-radius:7px}
+.cover-play{background:#1ed760;color:#07130a}
+.like.liked{color:#1ed760}
+.track-bottom .yt-open{background:#1b2d20;border-color:#2f6e43;color:#c9f8d5}
+.track-bottom button{color:#9deab4}
+.player{background:#080a09f5;border-top:1px solid #263129}
+.control-buttons .play-btn,.now-playing-controls .big-play{background:#1ed760;color:#061108}
+.timeline input,.now-playing-progress input{accent-color:#1ed760}
+.now-playing-overlay{background:radial-gradient(ellipse at 50% 15%,#193b28 0%,#101713 48%,#070908 100%)}
+.now-playing-top button{background:#1b2920}
+.now-playing-tags span{color:#c9f8d5;background:#1b2d20;border-color:#2b4d35}
+.now-playing-note{color:#a4b2a8}
+.youtube-credit a{color:#9deab4}
+.youtube-link-box{background:#121a15;border-color:#263b2c}
+.youtube-link-box b{color:#f4fff6}
+.youtube-link-entry input{background:#080c09;border-color:#2b3b30}
+.youtube-link-entry button{background:#1ed760;color:#061108;border-radius:24px}
+.playback-error{color:#ffb4b4}
+.empty{color:#a8b3aa}
+@media(max-width:620px){
+  .sidebar{background:#080b09;border-top:1px solid #263129}
+  .nav.active{background:transparent;color:#1ed760}
+  .nav.active svg{color:#1ed760}
+  .main{background:linear-gradient(180deg,#17251b 0,#0b0e0c 340px)}
+  .track{background:#171c18}
+  .player{background:#080a09f7}
+}
