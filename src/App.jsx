@@ -11,6 +11,8 @@ const tracks = [
 ]
 const moods = ['All', 'Chill', 'Happy', 'Sad', 'Focus']
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
+const offlineMessage = 'Internet went to date with your ex. Try again later.'
+const isConnectionError = error => (typeof navigator !== 'undefined' && navigator.onLine === false) || error instanceof TypeError || /network|fetch failed|failed to fetch|load failed|internet|connection/i.test(error?.message || '')
 
 export default function App() {
   const [query, setQuery] = useState('')
@@ -168,7 +170,7 @@ export default function App() {
       } catch (error) {
         if (error.name !== 'AbortError' && !controller.signal.aborted) {
           setSearchTracks([])
-          setSearchError('Audius search failed. Check your connection or Audius API availability.')
+          setSearchError(isConnectionError(error) ? offlineMessage : 'Audius search failed. Please try again.')
         }
       } finally { if (!controller.signal.aborted) setSearching(false) }
     }, 700)
@@ -226,7 +228,7 @@ export default function App() {
         setPlaybackError('');
       } catch (error) {
         setPlaying(false);
-        setPlaybackError((error?.message || 'Audius playback failed.') + ' Try another public track. If this keeps happening, check your connection.');
+        setPlaybackError(isConnectionError(error) ? offlineMessage : (error?.message || 'Audius playback failed.') + ' Try another public track.');
       }
       return;
     }
@@ -285,8 +287,8 @@ export default function App() {
         }
         selected = { ...selected, audio: exact.previewUrl }
         needsTapToStart = true
-      } catch {
-        setPlaybackError('Could not find this song preview. Check your connection and try again.')
+      } catch (error) {
+        setPlaybackError(isConnectionError(error) ? offlineMessage : 'Could not find this song preview. Please try again.')
         return
       }
     }
@@ -398,7 +400,7 @@ export default function App() {
       } catch {
         // Keep the video playable even when YouTube metadata is unavailable.
       }
-    } catch (error) { setYoutubeLinkError(error.message || 'Paste a valid YouTube video link.') }
+    } catch (error) { setYoutubeLinkError(isConnectionError(error) ? offlineMessage : (error.message || 'Paste a valid YouTube video link.')) }
   }
   const next = () => { const list = current.appleMusicId || current.audiusTrackId ? searchTracks.length ? searchTracks : audiusTrending : audiusTrending.length ? audiusTrending : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i + 1 + list.length) % list.length]) }
   const prev = () => { const list = current.appleMusicId || current.audiusTrackId ? searchTracks.length ? searchTracks : audiusTrending : audiusTrending.length ? audiusTrending : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i - 1 + list.length) % list.length]) }
