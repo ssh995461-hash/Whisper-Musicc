@@ -119,3 +119,28 @@ header p{color:#b7c0b8}
 @keyframes wavePulse{0%{transform:scaleY(.42);opacity:.65}50%{transform:scaleY(1.08);opacity:1}100%{transform:scaleY(.58);opacity:.8}}
 @keyframes waveIdle{from{transform:scaleY(.72)}to{transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){.wave-timebar i{animation:none!important}.main,.hero,.now-playing-overlay{transition:none}}
+
+
+/* Three-second animated WHISPER welcome */
+.intro-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1d3024 0%,#0b110d 48%,#050806 100%);animation:introFadeOut .55s ease 2.45s forwards}
+.intro-content{position:relative;z-index:2;width:min(680px,90vw);display:flex;flex-direction:column;align-items:center;text-align:center;animation:introRise .8s cubic-bezier(.2,.8,.2,1) both}
+.intro-logo{width:92px;height:92px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:3px;color:#07110a;background:linear-gradient(135deg,#1ed760,#8af0b0);box-shadow:0 0 32px #1ed76055,0 0 100px #1ed76025;animation:introLogoPulse 1.3s ease-in-out infinite alternate}
+.intro-eq{height:34px;display:flex;align-items:center;gap:3px}
+.intro-eq i{width:3px;border-radius:5px;background:#07110a;height:35%;animation:introBars .65s ease-in-out infinite alternate}
+.intro-eq i:nth-child(2){height:75%;animation-delay:.12s}.intro-eq i:nth-child(3){height:100%;animation-delay:.24s}.intro-eq i:nth-child(4){height:60%;animation-delay:.36s}.intro-eq i:nth-child(5){height:30%;animation-delay:.48s}
+.intro-wordmark{font:800 clamp(38px,8vw,62px) Manrope;letter-spacing:-3px;color:#f5fff7;margin-top:22px}
+.intro-wordmark span{color:#1ed760}
+.intro-message{font:500 clamp(15px,3vw,21px)/1.65 'DM Sans',sans-serif;color:#c5d4c8;margin-top:24px}
+.intro-message strong{color:#fff;font-weight:800}
+.intro-loading{width:116px;height:3px;border-radius:10px;background:#ffffff20;margin-top:38px;overflow:hidden}
+.intro-loading i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#1ed760,#a6ffd0);transform-origin:left;animation:introProgress 2.35s linear forwards}
+.intro-glow{position:absolute;width:42vw;height:42vw;max-width:440px;max-height:440px;border-radius:50%;filter:blur(90px);opacity:.2;pointer-events:none}
+.intro-glow-one{background:#1ed760;left:-15%;top:5%;animation:introDrift 3s ease-in-out infinite alternate}
+.intro-glow-two{background:#7c5cff;right:-15%;bottom:-10%;animation:introDrift 3s ease-in-out infinite alternate-reverse}
+@keyframes introFadeOut{to{opacity:0;visibility:hidden;pointer-events:none}}
+@keyframes introRise{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes introLogoPulse{from{transform:scale(.96);box-shadow:0 0 22px #1ed76044}to{transform:scale(1.04);box-shadow:0 0 42px #1ed76077,0 0 110px #1ed76022}}
+@keyframes introBars{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@keyframes introProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes introDrift{from{transform:translate3d(0,0,0) scale(.85)}to{transform:translate3d(45px,-25px,0) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.intro-screen,.intro-content,.intro-logo,.intro-eq i,.intro-loading i,.intro-glow{animation:none}.intro-screen{animation:introFadeOut .1s ease 3s forwards}}
