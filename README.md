@@ -2,41 +2,54 @@
 
 A responsive music-discovery web app built with React + Vite.
 
-## Features
-- Search the Apple Music catalogue when MusicKit is configured
-- Connect an Apple Music subscriber account
-- Play full Apple Music tracks inside Whisper for eligible subscribers
-- Play short catalogue previews when MusicKit is not configured
-- Like songs, create playlists, and discover music by mood
+## YouTube playback (current integration)
 
-## Apple Music setup
+- Search YouTube videos that match a song or artist.
+- Play selected videos inside Whisper using YouTube's official embedded player.
+- Keep YouTube's own player controls and branding visible.
+- Link listeners to the matching YouTube Music search.
 
-Full-track playback is provided by Apple's official MusicKit on the Web. It requires:
-- An Apple Music developer token created by the app's Apple Developer account holder.
-- MusicKit on the Web enabled and configured for Whisper.
-- Each listener to authorize their own Apple Music account.
-- An active Apple Music subscription for full-song playback.
+### Configure YouTube search
 
-Add the public developer token to the Vite environment as:
+1. In a Google Cloud project, enable **YouTube Data API v3**.
+2. Create an API key for that project.
+3. Restrict the key to the YouTube Data API v3 and to the web origins where Whisper runs (HTTP referrer restrictions).
+4. Add this Vite environment variable in StackBlitz's environment/secrets settings, or in a local `.env` file:
+
+```env
+VITE_YOUTUBE_API_KEY=YOUR_RESTRICTED_YOUTUBE_DATA_API_KEY
+```
+
+5. Restart the Vite dev server and refresh Whisper.
+
+The key is used by the browser for public video search, so it is visible in client-side requests. Restrict it in Google Cloud; never use a service-account secret or private credential here. YouTube search requires API quota. The embedded player can only play videos that are available for embedding and in the viewer's region. Some uploads may be blocked, removed, age-restricted, or unavailable.
+
+**Important:** This is YouTube video playback, not a YouTube Music SDK. YouTube Music does not provide a public API that transfers Premium entitlements or lets Whisper stream its catalogue as native audio. Attribution does not grant streaming rights. Keep the official YouTube player visible and unmodified, and do not extract its audio, hide its controls, or re-host its content.
+
+Official documentation:
+- YouTube IFrame Player API: https://developers.google.com/youtube/iframe_api_reference
+- YouTube Data API search: https://developers.google.com/youtube/v3/docs/search/list
+- Embedded player requirements: https://developers.google.com/youtube/terms/required-minimum-functionality
+
+## Other existing features
+
+- Like songs, create playlists, and discover music by mood.
+- Existing Apple Music MusicKit integration remains available if separately configured.
+
+## Legacy Apple Music setup
+
+Full-track playback through Apple's official MusicKit on the Web requires a developer token, MusicKit configuration, listener authorization, and an eligible active Apple Music subscription.
+
+Add the public developer token as:
 
 ```env
 VITE_APPLE_MUSIC_DEVELOPER_TOKEN=YOUR_SIGNED_APPLE_MUSIC_DEVELOPER_TOKEN
 ```
 
-Restart the Vite dev server after setting the variable. Never put the MusicKit private key (.p8) or its signing secret in browser code or commit it to GitHub. The developer token must be generated and signed securely by the account holder or a backend service.
-
-If no developer token is configured, Whisper continues to use the limited iTunes preview catalogue. Search Apple Music tracks after MusicKit has initialized, then press **Connect Apple Music** and authorize your account before playing a full track.
-
-## Important Apple Music requirements
-
-- Full playback is available only to listeners with an eligible active Apple Music subscription.
-- Users must start playback themselves and retain standard playback controls.
-- MusicKit content must be rendered through Apple's MusicKit player; do not download or re-host Apple Music tracks.
-- Apple's MusicKit terms restrict monetizing access to Apple Music through the integration. Review Apple's current developer agreement before adding ads, paid access, or other monetization.
+Never put the MusicKit private key (.p8) or its signing secret in browser code or commit it to GitHub. Review Apple's current developer agreement before adding monetization.
 
 Official documentation:
 - https://developer.apple.com/musickit/
-- https://js-cdn.music.apple.com/musickit/v3/docs/iframe.html?path=%2Fstory%2Fget-started--page
 - https://developer.apple.com/documentation/applemusicapi/generating-developer-tokens
 
 ## Run locally
@@ -53,4 +66,4 @@ npm run build
 npm run preview
 ```
 
-This is a web app starter. A native Android/iOS app, Whisper user accounts, cloud-synced playlists, and server-side token generation require additional backend and app packaging work.
+This is a web app starter. Whisper user accounts, cloud-synced playlists, a production backend, and native Android/iOS packaging require additional work.
