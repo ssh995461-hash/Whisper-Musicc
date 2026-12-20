@@ -14,6 +14,9 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 
 export default function App() {
   const [query, setQuery] = useState('')
+  const [searchTracks, setSearchTracks] = useState([])
+  const [searching, setSearching] = useState(false)
+  const [searchError, setSearchError] = useState('')
   const [mood, setMood] = useState('All')
   const [liked, setLiked] = useState(() => read('whisper-liked', []))
   const [playlists, setPlaylists] = useState(() => read('whisper-playlists', [{ id: 1, name: 'My playlist', ids: [] }]))
@@ -22,14 +25,39 @@ export default function App() {
   const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
   const audio = useRef(null)
+  useEffect(() => {
+    const term = query.trim()
+    if (!term) { setSearchTracks([]); setSearchError(''); setSearching(false); return }
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      setSearching(true)
+      setSearchError('')
+      try {
+        const response = await fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(term) + '&entity=song&limit=30', { signal: controller.signal })
+        if (!response.ok) throw new Error('Search unavailable')
+        const data = await response.json()
+        setSearchTracks((data.results || []).map((item, index) => ({
+          id: 'itunes-' + (item.trackId || index), title: item.trackName || 'Unknown track',
+          artist: item.artistName || 'Unknown artist', mood: 'All',
+          genre: item.primaryGenreName || 'Music',
+          cover: (item.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
+          audio: item.previewUrl || '', previewUnavailable: !item.previewUrl
+        })))
+      } catch (error) {
+        if (error.name !== 'AbortError') { setSearchTracks([]); setSearchError('Could not search right now. Check your internet connection and try again.') }
+      } finally { if (!controller.signal.aborted) setSearching(false) }
+    }, 350)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [query])
   useEffect(() => localStorage.setItem('whisper-liked', JSON.stringify(liked)), [liked])
   useEffect(() => localStorage.setItem('whisper-playlists', JSON.stringify(playlists)), [playlists])
   useEffect(() => { const el = audio.current; if (!el) return; if (playing) el.play().catch(() => setPlaying(false)); else el.pause() }, [playing, current])
   const visible = useMemo(() => {
-    let list = activeList === 'Liked Songs' ? tracks.filter(t => liked.includes(t.id)) : activeList === 'Home' || activeList === 'Search' ? tracks : tracks.filter(t => playlists.find(p => p.name === activeList)?.ids.includes(t.id))
-    return list.filter(t => (mood === 'All' || t.mood === mood) && (t.title + t.artist + t.genre).toLowerCase().includes(query.toLowerCase()))
-  }, [query, mood, liked, playlists, activeList])
-  const choose = t => { setCurrent(t); setPlaying(true) }
+    if (query.trim()) return searchTracks.filter(t => mood === 'All' || t.mood === mood)
+    let list = activeList === 'Liked Songs' ? tracks.filter(t => liked.includes(t.id)) : activeList === 'Home' || activeList === 'Search' ? tracks : tracks.filter(p => p.name === activeList).flatMap(p => tracks.filter(t => p.ids.includes(t.id)))
+    return list.filter(t => mood === 'All' || t.mood === mood)
+  }, [query, searchTracks, mood, liked, playlists, activeList])
+  const choose = t => { if (!t.audio) { alert('A playable preview is not available for this song.'); return } setCurrent(t); setPlaying(true) }
   const toggleLike = id => setLiked(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id])
   const addPlaylist = () => { const name = prompt('Name your playlist'); if (name?.trim()) setPlaylists(v => [...v, { id: Date.now(), name: name.trim(), ids: [] }]) }
   const addToPlaylist = id => { const target = playlists[0]; if (target) setPlaylists(v => v.map(p => p.id === target.id ? { ...p, ids: [...new Set([...p.ids, id])] } : p)); alert('Added to ' + (target?.name || 'playlist')) }
@@ -44,7 +72,7 @@ export default function App() {
     <main className="main"><header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
       <section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">TUNE INTO YOU</div><h2>What's your mood?</h2></div></div><div className="moods">{moods.map(m => <button key={m} className={mood === m ? 'mood selected' : 'mood'} onClick={() => setMood(m)}>{m === 'Chill' ? '🌊' : m === 'Happy' ? '☀️' : m === 'Sad' ? '🌧️' : m === 'Focus' ? '🎧' : '✦'} {m}</button>)}</div></section>
-      <section className="section"><div className="section-head"><div><div className="eyebrow">PICKED FOR YOU</div><h2>{activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => choose(t)}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></article>)}</div>{visible.length === 0 && <div className="empty">No tracks found. Try another search or mood.</div>}</section>
+      <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? 'MUSIC CATALOGUE' : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!t.audio} title={t.audio ? "Play preview" : "Preview unavailable"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
     </main>
     <footer className="player"><div className="now"><img src={current.cover} alt=""/><div><b>{current.title}</b><span>{current.artist}</span></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)}><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div><div className="controls"><div className="control-buttons"><button onClick={prev}><SkipBack/></button><button className="play-btn" onClick={() => setPlaying(v => !v)}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next}><SkipForward/></button></div><div className="timeline"><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><input type="range" min="0" max={audio.current?.duration || 100} value={progress} onChange={e => { audio.current.currentTime = Number(e.target.value); setProgress(Number(e.target.value)) }}/><span>{audio.current?.duration ? Math.floor(audio.current.duration / 60)+':'+String(Math.floor(audio.current.duration % 60)).padStart(2,'0') : '—:—'}</span></div></div><div className="volume"><Volume2 size={18}/><span>WHISPER PLAYER</span></div><audio ref={audio} src={current.audio} onTimeUpdate={e => setProgress(e.currentTarget.currentTime)} onEnded={next}/></footer>
   </div>
