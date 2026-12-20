@@ -34,6 +34,7 @@ export default function App() {
   const [appleMusicAuthorized, setAppleMusicAuthorized] = useState(false)
   const [appleMusicError, setAppleMusicError] = useState('')
   const youtubeApiKey = import.meta.env.VITE_YOUTUBE_API_KEY || ''
+  const audiusApiKey = import.meta.env.VITE_AUDIUS_API_KEY || ''
   const appleMusicToken = import.meta.env.VITE_APPLE_MUSIC_DEVELOPER_TOKEN || ''
   const audio = useRef(null)
   useEffect(() => {
@@ -167,7 +168,7 @@ export default function App() {
       } finally { if (!controller.signal.aborted) setSearching(false) }
     }, 700)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [query, musicKit, youtubeApiKey])
+  }, [query, musicKit, youtubeApiKey, audiusApiKey])
   useEffect(() => {
     if (!musicKit || !playing || !current.appleMusicId) return
     const timer = setInterval(() => {
