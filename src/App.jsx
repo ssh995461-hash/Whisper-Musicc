@@ -30,6 +30,7 @@ export default function App() {
   const [appleMusicReady, setAppleMusicReady] = useState(false)
   const [appleMusicAuthorized, setAppleMusicAuthorized] = useState(false)
   const [appleMusicError, setAppleMusicError] = useState('')
+  const youtubeApiKey = import.meta.env.VITE_YOUTUBE_API_KEY || ''
   const appleMusicToken = import.meta.env.VITE_APPLE_MUSIC_DEVELOPER_TOKEN || ''
   const audio = useRef(null)
   useEffect(() => {
@@ -76,7 +77,24 @@ export default function App() {
       setSearching(true)
       setSearchError('')
       try {
-        if (musicKit) {
+        if (youtubeApiKey) {
+          const params = new URLSearchParams({
+            part: 'snippet', q: term + ' official music video', type: 'video',
+            videoCategoryId: '10', maxResults: '20', key: youtubeApiKey
+          })
+          const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + params.toString(), { signal: controller.signal })
+          const data = await response.json()
+          if (!response.ok) throw new Error(data.error?.message || 'YouTube search unavailable')
+          if (controller.signal.aborted) return
+          setSearchTracks((data.items || []).filter(item => item.id?.videoId).map(item => ({
+            id: 'youtube-' + item.id.videoId, youtubeVideoId: item.id.videoId,
+            title: item.snippet?.title || 'YouTube video',
+            artist: item.snippet?.channelTitle || 'YouTube creator',
+            mood: 'All', genre: 'YouTube Music video',
+            cover: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || '',
+            audio: ''
+          })))
+        } else if (musicKit) {
           const result = await musicKit.api.search({ term, types: ['songs'], limit: 30 })
           if (controller.signal.aborted) return
           const songs = result?.songs?.data || result?.data?.results?.songs?.data || []
@@ -103,12 +121,12 @@ export default function App() {
       } catch (error) {
         if (error.name !== 'AbortError' && !controller.signal.aborted) {
           setSearchTracks([])
-          setSearchError('Could not search the music catalogue. Check your connection and Apple Music setup.')
+          setSearchError(youtubeApiKey ? 'YouTube search failed. Check the API key and YouTube Data API v3 setup.' : 'Could not search the music catalogue. Check your connection and Apple Music setup.')
         }
       } finally { if (!controller.signal.aborted) setSearching(false) }
-    }, 350)
+    }, 700)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [query, musicKit])
+  }, [query, musicKit, youtubeApiKey])
   useEffect(() => {
     if (!musicKit || !playing || !current.appleMusicId) return
     const timer = setInterval(() => {
@@ -137,6 +155,13 @@ export default function App() {
   }
   const choose = async t => {
     setPlaybackError('')
+    if (t.youtubeVideoId) {
+      setCurrent(t)
+      setProgress(0)
+      setPlaying(false)
+      setShowNowPlaying(true)
+      return
+    }
     if (t.appleMusicId && musicKit) {
       try {
         if (!appleMusicAuthorized) {
@@ -204,6 +229,11 @@ export default function App() {
     }
   }
   const togglePlayback = async () => {
+    if (current.youtubeVideoId) {
+      setShowNowPlaying(true)
+      setPlaybackError('Use the official YouTube player controls to play or pause this video.')
+      return
+    }
     if (current.appleMusicId && musicKit) {
       try {
         if (musicKit.player?.isPlaying) {
@@ -257,21 +287,21 @@ export default function App() {
       <div className="nav-label playlists-label">YOUR COLLECTION <button onClick={addPlaylist}><Plus size={16}/></button></div>{playlists.map(p => <button key={p.id} className={activeList === p.name ? 'nav active' : 'nav'} onClick={() => setActiveList(p.name)}><Music2/> {p.name}</button>)}
       <div className="side-note"><Sparkles size={17}/><b>Your sound, your mood.</b><span>Discover something that feels right.</span></div>
     </aside>
-    <main className="main"><header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><button className="yt-open" onClick={signInToAppleMusic} disabled={!appleMusicReady}>{appleMusicAuthorized ? "Apple Music Connected ✓" : "Connect Apple Music"}</button><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
+    <main className="main"><header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><button className="yt-open" onClick={() => window.open('https://music.youtube.com/', '_blank', 'noopener,noreferrer')}>YouTube Music ↗</button><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
       {appleMusicError && <div className="empty" role="status">{appleMusicError}</div>}<section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">TUNE INTO YOU</div><h2>What's your mood?</h2></div></div><div className="moods">{moods.map(m => <button key={m} className={mood === m ? 'mood selected' : 'mood'} onClick={() => setMood(m)}>{m === 'Chill' ? '🌊' : m === 'Happy' ? '☀️' : m === 'Sad' ? '🌧️' : m === 'Focus' ? '🎧' : '✦'} {m}</button>)}</div></section>
-      <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? 'MUSIC CATALOGUE' : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!!t.previewUnavailable} title={t.previewUnavailable ? "Preview unavailable" : "Play preview"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><div className="track-actions"><button className="yt-open" onClick={() => t.appleMusicId ? choose(t) : openInYouTubeMusic(t)}>{t.appleMusicId ? 'Play full track' : 'YouTube Music ↗'}</button><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
+      <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? (youtubeApiKey ? 'YOUTUBE MUSIC SEARCH' : 'MUSIC CATALOGUE') : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!!t.previewUnavailable} title={t.youtubeVideoId ? "Play YouTube video" : t.previewUnavailable ? "Preview unavailable" : "Play preview"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><div className="track-actions"><button className="yt-open" onClick={() => t.youtubeVideoId ? choose(t) : t.appleMusicId ? choose(t) : openInYouTubeMusic(t)}>{t.youtubeVideoId ? 'Play in WHISPER' : t.appleMusicId ? 'Play full track' : 'YouTube Music ↗'}</button><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
     </main>
     {showNowPlaying && <div className="now-playing-overlay">
       <div className="now-playing-top"><button onClick={() => setShowNowPlaying(false)} aria-label="Close player">⌄</button><span>NOW PLAYING</span><span>WHISPER</span></div>
       <div className="now-playing-content">
-        <img className="now-playing-art" src={current.cover} alt={current.title + ' cover artwork'}/>
+        {current.youtubeVideoId ? <div className="youtube-embed"><iframe src={'https://www.youtube.com/embed/' + encodeURIComponent(current.youtubeVideoId) + '?playsinline=1&rel=0'} title={current.title + ' on YouTube'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <img className="now-playing-art" src={current.cover} alt={current.title + ' cover artwork'}/>}
         <div className="now-playing-meta"><div><div className="eyebrow">PLAYING FROM WHISPER</div><h2>{current.title}</h2><p>{current.artist}</p></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)} aria-label="Like song"><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div>
-        <div className="now-playing-tags"><span>{current.genre || 'Music'}</span><span>{current.mood || 'Preview'}</span></div>
-        <div className="now-playing-progress"><input type="range" min="0" max={current.appleMusicId && musicKit ? (musicKit.player?.currentPlaybackDuration || 100) : (audio.current?.duration || 100)} value={progress} onChange={e => { const time = Number(e.target.value); if (current.appleMusicId && musicKit) musicKit.seekToTime(time); else if (audio.current) audio.current.currentTime = time; setProgress(time) }}/><div><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><span>{(current.appleMusicId && musicKit ? musicKit.player?.currentPlaybackDuration : audio.current?.duration) ? Math.floor((current.appleMusicId && musicKit ? musicKit.player.currentPlaybackDuration : audio.current.duration) / 60)+':'+String(Math.floor((current.appleMusicId && musicKit ? musicKit.player.currentPlaybackDuration : audio.current.duration) % 60)).padStart(2,'0') : '—:—'}</span></div></div>
+        {!current.youtubeVideoId && <div className="now-playing-tags"><span>{current.genre || 'Music'}</span><span>{current.mood || 'Preview'}</span></div>}
+        {!current.youtubeVideoId && <div className="now-playing-progress"><input type="range" min="0" max={current.appleMusicId && musicKit ? (musicKit.player?.currentPlaybackDuration || 100) : (audio.current?.duration || 100)} value={progress} onChange={e => { const time = Number(e.target.value); if (current.appleMusicId && musicKit) musicKit.seekToTime(time); else if (audio.current) audio.current.currentTime = time; setProgress(time) }}/><div><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><span>{(current.appleMusicId && musicKit ? musicKit.player?.currentPlaybackDuration : audio.current?.duration) ? Math.floor((current.appleMusicId && musicKit ? musicKit.player.currentPlaybackDuration : audio.current.duration) / 60)+':'+String(Math.floor((current.appleMusicId && musicKit ? musicKit.player.currentPlaybackDuration : audio.current.duration) % 60)).padStart(2,'0') : '—:—'}</span></div></div>
         {playbackError && <div className="playback-error">{playbackError}</div>}
-        <div className="now-playing-controls"><button onClick={prev} aria-label="Previous song"><SkipBack/></button><button className="big-play" onClick={togglePlayback} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next} aria-label="Next song"><SkipForward/></button></div>
-        <div className="now-playing-note">{current.appleMusicId ? 'Apple Music full-track playback' : '30-second preview · Connect Apple Music for full tracks'}</div>
+        {!current.youtubeVideoId && <div className="now-playing-controls"><button onClick={prev} aria-label="Previous song"><SkipBack/></button><button className="big-play" onClick={togglePlayback} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next} aria-label="Next song"><SkipForward/></button></div>
+        {current.youtubeVideoId ? <div className="youtube-credit">Playback provided by YouTube · <a href={'https://music.youtube.com/search?q=' + encodeURIComponent(current.title + ' ' + current.artist)} target="_blank" rel="noreferrer">Find on YouTube Music ↗</a></div> : <div className="now-playing-note">{current.appleMusicId ? 'Apple Music full-track playback' : '30-second preview · Connect Apple Music for full tracks'}</div>}
       </div>
     </div>}
     <footer className="player"><div className="now" role="button" tabIndex={0} onClick={() => setShowNowPlaying(true)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setShowNowPlaying(true) }} title="Open full player"><img src={current.cover} alt=""/><div><b>{current.title}</b><span>{current.artist}</span></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)}><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div><div className="controls"><div className="control-buttons"><button onClick={prev}><SkipBack/></button><button className="play-btn" onClick={togglePlayback}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next}><SkipForward/></button></div>{playbackError && <div className="playback-error" role="status">{playbackError}</div>}<div className="timeline"><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><input type="range" min="0" max={audio.current?.duration || 100} value={progress} onChange={e => { const time = Number(e.target.value); if (current.appleMusicId && musicKit) musicKit.seekToTime(time); else if (audio.current) audio.current.currentTime = time; setProgress(time) }}/><span>{audio.current?.duration ? Math.floor(audio.current.duration / 60)+':'+String(Math.floor(audio.current.duration % 60)).padStart(2,'0') : '—:—'}</span></div></div><div className="volume"><Volume2 size={18}/><span>WHISPER PLAYER</span></div><audio ref={audio} src={current.audio} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setPlaybackError('This audio preview could not be loaded. Try another song.') }} onTimeUpdate={e => setProgress(e.currentTarget.currentTime)} onEnded={next}/></footer>
