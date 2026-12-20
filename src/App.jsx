@@ -17,6 +17,7 @@ export default function App() {
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [youtubeLinkError, setYoutubeLinkError] = useState('')
   const [searchTracks, setSearchTracks] = useState([])
+  const [audiusTrending, setAudiusTrending] = useState([])
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState('')
   const [mood, setMood] = useState('All')
@@ -71,6 +72,29 @@ export default function App() {
     initialize()
     return () => { cancelled = true }
   }, [appleMusicToken])
+  useEffect(() => {
+    let cancelled = false;
+    const loadTrending = async () => {
+      try {
+        const headers = audiusApiKey ? { 'x-api-key': audiusApiKey } : {};
+        const response = await fetch('https://api.audius.co/v1/tracks/trending?limit=12', { headers });
+        const payload = await response.json();
+        if (!response.ok) throw new Error('Audius trending unavailable');
+        if (cancelled) return;
+        setAudiusTrending((payload?.data || []).map(item => ({
+          id: 'audius-' + item.id, audiusTrackId: item.id,
+          title: item.title || 'Untitled track',
+          artist: item.user?.name || item.user?.handle || 'Audius creator',
+          mood: 'All', genre: item.genre || 'Music',
+          cover: item.artwork?.['1000x1000'] || item.artwork?.['480x480'] || item.artwork?.['150x150'] || '',
+          audio: 'https://api.audius.co/v1/tracks/' + encodeURIComponent(item.id) + '/stream?app_name=WhisperMusic',
+          duration: item.duration || 0, permalink: item.permalink || ''
+        })));
+      } catch { if (!cancelled) setAudiusTrending([]); }
+    };
+    loadTrending();
+    return () => { cancelled = true; };
+  }, [audiusApiKey]);
   useEffect(() => {
     const term = query.trim()
     if (!term) { setSearchTracks([]); setSearchError(''); setSearching(false); return }
@@ -157,9 +181,10 @@ export default function App() {
   // Playback starts directly from user click handlers to respect browser audio permissions.
   const visible = useMemo(() => {
     if (query.trim()) return searchTracks.filter(t => mood === 'All' || t.mood === mood)
-    let list = activeList === 'Liked Songs' ? tracks.filter(t => liked.includes(t.id)) : activeList === 'Home' || activeList === 'Search' ? tracks : tracks.filter(p => p.name === activeList).flatMap(p => tracks.filter(t => p.ids.includes(t.id)))
+    let catalogue = audiusTrending.length ? audiusTrending : tracks;
+    let list = activeList === 'Liked Songs' ? catalogue.filter(t => liked.includes(t.id)) : activeList === 'Home' || activeList === 'Search' ? catalogue : playlists.filter(p => p.name === activeList).flatMap(p => catalogue.filter(t => p.ids.includes(t.id)))
     return list.filter(t => mood === 'All' || t.mood === mood)
-  }, [query, searchTracks, mood, liked, playlists, activeList])
+  }, [query, searchTracks, mood, liked, playlists, activeList, audiusTrending])
   const signInToAppleMusic = async () => {
     if (!musicKit) return setAppleMusicError('Apple Music is not configured yet.')
     try {
@@ -351,8 +376,8 @@ export default function App() {
       }
     } catch (error) { setYoutubeLinkError(error.message || 'Paste a valid YouTube video link.') }
   }
-  const next = () => { const list = current.appleMusicId ? searchTracks : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i + 1 + list.length) % list.length]) }
-  const prev = () => { const list = current.appleMusicId ? searchTracks : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i - 1 + list.length) % list.length]) }
+  const next = () => { const list = current.appleMusicId || current.audiusTrackId ? searchTracks.length ? searchTracks : audiusTrending : audiusTrending.length ? audiusTrending : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i + 1 + list.length) % list.length]) }
+  const prev = () => { const list = current.appleMusicId || current.audiusTrackId ? searchTracks.length ? searchTracks : audiusTrending : audiusTrending.length ? audiusTrending : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i - 1 + list.length) % list.length]) }
   return <div className="app">
     <aside className="sidebar"><div className="brand"><span className="brand-icon"><Headphones size={21}/></span> whisper<span className="dot">.</span></div>
       <div className="nav-label">MENU</div><button className={activeList === 'Home' ? 'nav active' : 'nav'} onClick={() => setActiveList('Home')}><Home/> Home</button><button className={activeList === 'Search' ? 'nav active' : 'nav'} onClick={() => setActiveList('Search')}><Search/> Explore</button><button className={activeList === 'Liked Songs' ? 'nav active' : 'nav'} onClick={() => setActiveList('Liked Songs')}><Heart/> Liked Songs</button>
