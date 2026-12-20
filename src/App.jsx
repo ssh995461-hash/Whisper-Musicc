@@ -26,7 +26,48 @@ export default function App() {
   const [progress, setProgress] = useState(0)
   const [playbackError, setPlaybackError] = useState('')
   const [showNowPlaying, setShowNowPlaying] = useState(false)
+  const [musicKit, setMusicKit] = useState(null)
+  const [appleMusicReady, setAppleMusicReady] = useState(false)
+  const [appleMusicAuthorized, setAppleMusicAuthorized] = useState(false)
+  const [appleMusicError, setAppleMusicError] = useState('')
+  const appleMusicToken = import.meta.env.VITE_APPLE_MUSIC_DEVELOPER_TOKEN || ''
   const audio = useRef(null)
+  useEffect(() => {
+    if (!appleMusicToken) {
+      setAppleMusicError('Apple Music needs a developer token. Configure VITE_APPLE_MUSIC_DEVELOPER_TOKEN in StackBlitz.')
+      return
+    }
+    let cancelled = false
+    const initialize = async () => {
+      try {
+        if (!window.MusicKit) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script')
+            script.src = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js'
+            script.async = true
+            script.onload = resolve
+            script.onerror = reject
+            document.head.appendChild(script)
+          })
+        }
+        await window.MusicKit.configure({
+          developerToken: appleMusicToken,
+          app: { name: 'Whisper Music', build: '1.0.0' },
+          storefrontId: 'in'
+        })
+        if (cancelled) return
+        const instance = window.MusicKit.getInstance()
+        setMusicKit(instance)
+        setAppleMusicReady(true)
+        setAppleMusicAuthorized(!!instance.isAuthorized)
+        setAppleMusicError('')
+      } catch {
+        if (!cancelled) setAppleMusicError('Apple Music could not initialize. Check the developer token.')
+      }
+    }
+    initialize()
+    return () => { cancelled = true }
+  }, [appleMusicToken])
   useEffect(() => {
     const term = query.trim()
     if (!term) { setSearchTracks([]); setSearchError(''); setSearching(false); return }
@@ -59,6 +100,16 @@ export default function App() {
     let list = activeList === 'Liked Songs' ? tracks.filter(t => liked.includes(t.id)) : activeList === 'Home' || activeList === 'Search' ? tracks : tracks.filter(p => p.name === activeList).flatMap(p => tracks.filter(t => p.ids.includes(t.id)))
     return list.filter(t => mood === 'All' || t.mood === mood)
   }, [query, searchTracks, mood, liked, playlists, activeList])
+  const signInToAppleMusic = async () => {
+    if (!musicKit) return setAppleMusicError('Apple Music is not configured yet.')
+    try {
+      await musicKit.authorize()
+      setAppleMusicAuthorized(true)
+      setAppleMusicError('')
+    } catch {
+      setAppleMusicError('Apple Music sign-in was cancelled or failed.')
+    }
+  }
   const choose = async t => {
     setPlaybackError('')
     let selected = t
@@ -143,7 +194,7 @@ export default function App() {
       <div className="side-note"><Sparkles size={17}/><b>Your sound, your mood.</b><span>Discover something that feels right.</span></div>
     </aside>
     <main className="main"><header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
-      <section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
+      {appleMusicError && <div className="empty" role="status">{appleMusicError}</div>}<section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">TUNE INTO YOU</div><h2>What's your mood?</h2></div></div><div className="moods">{moods.map(m => <button key={m} className={mood === m ? 'mood selected' : 'mood'} onClick={() => setMood(m)}>{m === 'Chill' ? '🌊' : m === 'Happy' ? '☀️' : m === 'Sad' ? '🌧️' : m === 'Focus' ? '🎧' : '✦'} {m}</button>)}</div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? 'MUSIC CATALOGUE' : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!!t.previewUnavailable} title={t.previewUnavailable ? "Preview unavailable" : "Play preview"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><div className="track-actions"><button className="yt-open" onClick={() => openInYouTubeMusic(t)}>YouTube Music ↗</button><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
     </main>
