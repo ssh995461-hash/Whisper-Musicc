@@ -53,7 +53,7 @@ export default function App() {
   }, [query])
   useEffect(() => localStorage.setItem('whisper-liked', JSON.stringify(liked)), [liked])
   useEffect(() => localStorage.setItem('whisper-playlists', JSON.stringify(playlists)), [playlists])
-  useEffect(() => { const el = audio.current; if (!el) return; if (playing) { const attempt = el.play(); if (attempt?.catch) attempt.catch(error => { setPlaying(false); setPlaybackError(error?.name === 'NotAllowedError' ? 'Tap Play again to allow audio in your browser.' : 'Audio could not start. Try another track or check your connection.') }) } else el.pause() }, [playing, current])
+  // Playback starts directly from user click handlers to respect browser audio permissions.
   const visible = useMemo(() => {
     if (query.trim()) return searchTracks.filter(t => mood === 'All' || t.mood === mood)
     let list = activeList === 'Liked Songs' ? tracks.filter(t => liked.includes(t.id)) : activeList === 'Home' || activeList === 'Search' ? tracks : tracks.filter(p => p.name === activeList).flatMap(p => tracks.filter(t => p.ids.includes(t.id)))
@@ -62,6 +62,7 @@ export default function App() {
   const choose = async t => {
     setPlaybackError('')
     let selected = t
+    let needsTapToStart = false
     if (!selected.audio) {
       try {
         const term = encodeURIComponent(selected.title + ' ' + selected.artist)
@@ -75,10 +76,11 @@ export default function App() {
           item.previewUrl
         )
         if (!exact) {
-          setPlaybackError('The exact song preview is not available in this catalogue. No substitute audio was played.')
+          setPlaybackError('A playable preview for this exact song is not available in the catalogue.')
           return
         }
         selected = { ...selected, audio: exact.previewUrl }
+        needsTapToStart = true
       } catch {
         setPlaybackError('Could not find this song preview. Check your connection and try again.')
         return
@@ -88,15 +90,45 @@ export default function App() {
     setCurrent(selected)
     setPlaying(false)
     const el = audio.current
-    if (el) {
-      el.src = selected.audio
-      el.load()
-      const attempt = el.play()
-      if (attempt?.then) attempt.then(() => setPlaying(true)).catch(error => {
+    if (!el) return
+    el.pause()
+    el.src = selected.audio
+    el.load()
+    if (needsTapToStart) {
+      setPlaybackError('Preview found. Tap Play to start listening.')
+      return
+    }
+    const attempt = el.play()
+    if (attempt && attempt.then) {
+      attempt.then(() => setPlaying(true)).catch(error => {
         setPlaying(false)
-        setPlaybackError(error?.name === 'NotAllowedError' ? 'Tap Play again to allow audio in your browser.' : 'Audio could not start. Try another track or check your connection.')
+        setPlaybackError(error && error.name === 'NotAllowedError'
+          ? 'Tap Play to allow audio in your browser.'
+          : 'Audio could not start. Try another track or check your connection.')
       })
-    } else setPlaying(true)
+    }
+  }
+  const togglePlayback = () => {
+    const el = audio.current
+    if (!el || !el.src) {
+      setPlaybackError('Choose a song with an available preview first.')
+      return
+    }
+    if (el.paused) {
+      setPlaybackError('')
+      const attempt = el.play()
+      if (attempt && attempt.then) {
+        attempt.then(() => setPlaying(true)).catch(error => {
+          setPlaying(false)
+          setPlaybackError(error && error.name === 'NotAllowedError'
+            ? 'Tap Play again to allow audio in your browser.'
+            : 'Audio could not start. Check the connection or choose another preview.')
+        })
+      }
+    } else {
+      el.pause()
+      setPlaying(false)
+    }
   }
   const toggleLike = id => setLiked(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id])
   const addPlaylist = () => { const name = prompt('Name your playlist'); if (name?.trim()) setPlaylists(v => [...v, { id: Date.now(), name: name.trim(), ids: [] }]) }
@@ -122,10 +154,10 @@ export default function App() {
         <div className="now-playing-tags"><span>{current.genre || 'Music'}</span><span>{current.mood || 'Preview'}</span></div>
         <div className="now-playing-progress"><input type="range" min="0" max={audio.current?.duration || 100} value={progress} onChange={e => { if (audio.current) audio.current.currentTime = Number(e.target.value); setProgress(Number(e.target.value)) }}/><div><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><span>{audio.current?.duration ? Math.floor(audio.current.duration / 60)+':'+String(Math.floor(audio.current.duration % 60)).padStart(2,'0') : '—:—'}</span></div></div>
         {playbackError && <div className="playback-error">{playbackError}</div>}
-        <div className="now-playing-controls"><button onClick={prev} aria-label="Previous song"><SkipBack/></button><button className="big-play" onClick={() => setPlaying(v => !v)} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next} aria-label="Next song"><SkipForward/></button></div>
+        <div className="now-playing-controls"><button onClick={prev} aria-label="Previous song"><SkipBack/></button><button className="big-play" onClick={togglePlayback} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next} aria-label="Next song"><SkipForward/></button></div>
         <div className="now-playing-note">Song details and playback preview</div>
       </div>
     </div>}
-    <footer className="player"><div className="now" role="button" tabIndex={0} onClick={() => setShowNowPlaying(true)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setShowNowPlaying(true) }} title="Open full player"><img src={current.cover} alt=""/><div><b>{current.title}</b><span>{current.artist}</span></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)}><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div><div className="controls"><div className="control-buttons"><button onClick={prev}><SkipBack/></button><button className="play-btn" onClick={() => setPlaying(v => !v)}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next}><SkipForward/></button></div>{playbackError && <div className="playback-error" role="status">{playbackError}</div>}<div className="timeline"><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><input type="range" min="0" max={audio.current?.duration || 100} value={progress} onChange={e => { audio.current.currentTime = Number(e.target.value); setProgress(Number(e.target.value)) }}/><span>{audio.current?.duration ? Math.floor(audio.current.duration / 60)+':'+String(Math.floor(audio.current.duration % 60)).padStart(2,'0') : '—:—'}</span></div></div><div className="volume"><Volume2 size={18}/><span>WHISPER PLAYER</span></div><audio ref={audio} src={current.audio} preload="none" onCanPlay={() => setPlaybackError('')} onError={() => { setPlaying(false); setPlaybackError('This audio preview could not be loaded. Try another song.') }} onTimeUpdate={e => setProgress(e.currentTarget.currentTime)} onEnded={next}/></footer>
+    <footer className="player"><div className="now" role="button" tabIndex={0} onClick={() => setShowNowPlaying(true)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setShowNowPlaying(true) }} title="Open full player"><img src={current.cover} alt=""/><div><b>{current.title}</b><span>{current.artist}</span></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)}><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div><div className="controls"><div className="control-buttons"><button onClick={prev}><SkipBack/></button><button className="play-btn" onClick={togglePlayback}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next}><SkipForward/></button></div>{playbackError && <div className="playback-error" role="status">{playbackError}</div>}<div className="timeline"><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><input type="range" min="0" max={audio.current?.duration || 100} value={progress} onChange={e => { audio.current.currentTime = Number(e.target.value); setProgress(Number(e.target.value)) }}/><span>{audio.current?.duration ? Math.floor(audio.current.duration / 60)+':'+String(Math.floor(audio.current.duration % 60)).padStart(2,'0') : '—:—'}</span></div></div><div className="volume"><Volume2 size={18}/><span>WHISPER PLAYER</span></div><audio ref={audio} src={current.audio} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setPlaybackError('This audio preview could not be loaded. Try another song.') }} onTimeUpdate={e => setProgress(e.currentTarget.currentTime)} onEnded={next}/></footer>
   </div>
 }
