@@ -202,9 +202,27 @@ export default function App() {
       const el = audio.current;
       setCurrent(t); setProgress(0); setShowNowPlaying(true); setPlaying(false);
       if (!el) { setPlaybackError('The audio player is not ready. Try again.'); return; }
-      el.pause(); el.src = t.audio; el.load();
-      try { await el.play(); setPlaying(true); setPlaybackError(''); }
-      catch { setPlaying(false); setPlaybackError('Audius could not start this track. It may be unavailable or restricted. Try another track.'); }
+      el.pause();
+      el.removeAttribute('src');
+      el.load();
+      try {
+        const streamEndpoint = 'https://api.audius.co/v1/tracks/' + encodeURIComponent(t.audiusTrackId) + '/stream?app_name=WhisperMusic&no_redirect=true';
+        const headers = audiusApiKey ? { 'x-api-key': audiusApiKey } : {};
+        const response = await fetch(streamEndpoint, { headers });
+        let payload = {};
+        try { payload = await response.json(); } catch {}
+        if (!response.ok) throw new Error(payload?.message || 'Audius stream request returned HTTP ' + response.status);
+        const streamUrl = typeof payload?.data === 'string' ? payload.data : '';
+        if (!streamUrl || !/^https:\/\//i.test(streamUrl)) throw new Error('Audius did not return a playable stream URL for this track.');
+        el.src = streamUrl;
+        el.load();
+        await el.play();
+        setPlaying(true);
+        setPlaybackError('');
+      } catch (error) {
+        setPlaying(false);
+        setPlaybackError((error?.message || 'Audius playback failed.') + ' Try another public track. If this keeps happening, check your connection.');
+      }
       return;
     }
     if (t.youtubeVideoId) {
