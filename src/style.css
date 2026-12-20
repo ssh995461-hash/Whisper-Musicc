@@ -96,3 +96,26 @@ header p{color:#b7c0b8}
   .track{background:#171c18}
   .player{background:#080a09f7}
 }
+
+
+/* WHISPER dynamic music-reactive palette and animated waveform timeline */
+.app{--music-accent:#a78bfa;--music-accent-2:#ec75c8;--music-glow:#2b1c3d}
+.main{background:linear-gradient(180deg,color-mix(in srgb,var(--music-accent) 18%,#101512) 0,#101512 290px,#090b0a 560px);transition:background 900ms ease}
+.hero{background:radial-gradient(ellipse at 78% 40%,color-mix(in srgb,var(--music-accent-2) 42%,transparent),transparent 52%),linear-gradient(110deg,var(--music-glow),#101512 75%);transition:background 900ms ease}
+.now-playing-overlay{background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--music-accent) 28%,var(--music-glow)) 0%,#101713 52%,#070908 100%);transition:background 900ms ease}
+.brand-icon,.primary,.control-buttons .play-btn,.now-playing-controls .big-play{background:linear-gradient(135deg,var(--music-accent),var(--music-accent-2));transition:background 900ms ease}
+.hero h2 em,.dot,.nav.active,.nav.active svg,.like.liked{color:var(--music-accent)}
+.mood.selected{background:var(--music-accent);border-color:var(--music-accent);color:#07100c}
+.timeline input,.now-playing-progress input{accent-color:var(--music-accent)}
+.wave-timebar{height:94px;display:flex;align-items:center;justify-content:space-between;gap:3px;position:relative;overflow:hidden;margin:5px 0 0;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.wave-timebar:before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#ffffff26}
+.wave-timebar i{display:block;position:relative;z-index:1;flex:1;max-width:5px;height:var(--bar-height);min-height:5px;border-radius:8px;background:#64708055;transition:background .5s;transform-origin:center;animation:waveIdle 2.1s ease-in-out infinite alternate;animation-delay:var(--bar-delay)}
+.wave-timebar i:nth-child(3n){background:color-mix(in srgb,var(--music-accent) 58%,#263044)}
+.wave-timebar i:nth-child(4n){background:color-mix(in srgb,var(--music-accent-2) 52%,#263044)}
+.wave-timebar.is-playing i{animation-name:wavePulse}
+.wave-timebar.is-playing i:nth-child(-n+36){background:linear-gradient(180deg,var(--music-accent-2),var(--music-accent))}
+.wave-timebar.is-playing:after{content:"";position:absolute;z-index:2;left:var(--played);top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 14px 4px var(--music-accent);transition:left .25s linear}
+.now-playing-progress input{position:relative;width:100%;height:14px;margin-top:-4px;opacity:.85;cursor:pointer}
+@keyframes wavePulse{0%{transform:scaleY(.42);opacity:.65}50%{transform:scaleY(1.08);opacity:1}100%{transform:scaleY(.58);opacity:.8}}
+@keyframes waveIdle{from{transform:scaleY(.72)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.wave-timebar i{animation:none!important}.main,.hero,.now-playing-overlay{transition:none}}
