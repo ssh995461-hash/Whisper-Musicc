@@ -53,6 +53,9 @@ jobs:
         run: |
           echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/whisper-upload-key.jks"
           export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/whisper-upload-key.jks"
+          export ANDROID_KEYSTORE_PASSWORD="$STORE_PASSWORD"
+          export ANDROID_KEY_ALIAS="$KEY_ALIAS"
+          export ANDROID_KEY_PASSWORD="$KEY_PASSWORD"
           python3 - <<'PY'
           from pathlib import Path
           import re
