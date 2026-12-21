@@ -91,3 +91,20 @@ For local development, use Vercel's local development command so the `/api/flow`
 The Create tab lets a listener enter a title and creator name, choose an audio or video file, preview it, confirm they have the right to share it, and add it to the current browser session's local catalogue. Local audio can play in the app; local video can be previewed in the player. A local upload can appear in search on the same device while this page remains open.
 
 **Community-wide publishing is not enabled yet.** The current implementation does not upload files to a server or share them with other listeners. Before enabling public sharing, Whisper needs authenticated user accounts, durable object storage, a database for track metadata, file-size/type limits, abuse reporting and copyright takedown/moderation. Only content the uploader owns or is authorized to distribute should be approved for public playback.
+
+
+## Google Play Android release preparation
+
+The repository now includes a Capacitor app configuration, an in-app link to `/privacy.html`, a draft privacy-policy page, and a GitHub Actions workflow at `.github/workflows/android-release.yml`.
+
+### Before producing a Play Store AAB
+
+1. Deploy the site so `https://YOUR-APP-DOMAIN/privacy.html` is publicly accessible over HTTPS. Replace the publisher-contact placeholder in `public/privacy.html` with a monitored support/privacy email, and review every statement against the final app and every enabled provider.
+2. Have the adult who will legally own and publish the app create/manage the Google Play Console account. Google requires Play Console account holders to be at least 18.
+3. Have that account owner create and securely preserve an Android upload keystore. Never commit the keystore or send its passwords in chat.
+4. In the GitHub repository's Actions secrets, configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Then run the **Android release** workflow from the Actions tab. It is configured to build a signed release AAB and upload it as a workflow artifact.
+5. Before Play submission, verify that the generated Android project targets API 36 or higher, test the release on real Android devices, and review all Play Console declarations (Data safety, content rating, target audience, ads, app access, and privacy policy).
+
+For personal Play Console accounts created after 13 November 2023, Google currently requires a closed test with at least 12 testers opted in continuously for 14 days before applying for production access.
+
+**Important:** This is release scaffolding, not a completed or verified Play Store build. The Android workflow has not yet been run, the AAB has not been produced or tested, and the privacy policy still needs a real publisher contact and final verification. The app's Create uploads are local-only; do not advertise public uploads. Music rights and each provider's current terms must be cleared before distribution.
