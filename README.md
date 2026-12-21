@@ -4,7 +4,8 @@ A responsive music-discovery web app built with React + Vite.
 
 ## YouTube playback (current integration)
 
-- Search YouTube videos that match a song or artist.
+- When `VITE_YOUTUBE_API_KEY` is configured, search YouTube's Music video category first for matching songs and artists.
+- Display YouTube's returned video title, channel name (clearly labelled as a channel, not guaranteed artist metadata), and the best available video thumbnail.
 - Play selected videos inside Whisper using YouTube's official embedded player.
 - Keep YouTube's own player controls and branding visible.
 - Link listeners to the matching YouTube Music search.
@@ -22,7 +23,7 @@ VITE_YOUTUBE_API_KEY=YOUR_RESTRICTED_YOUTUBE_DATA_API_KEY
 
 5. Restart the Vite dev server and refresh Whisper.
 
-The key is used by the browser for public video search, so it is visible in client-side requests. Restrict it in Google Cloud; never use a service-account secret or private credential here. YouTube search requires API quota. The embedded player can only play videos that are available for embedding and in the viewer's region. Some uploads may be blocked, removed, age-restricted, or unavailable.
+Without a YouTube API key, Whisper continues to use its existing Audius catalogue fallback. The key is used by the browser for public video search, so it is visible in client-side requests. Restrict it in Google Cloud; never use a service-account secret or private credential here. YouTube search requires API quota. The embedded player can only play videos that are available for embedding and in the viewer's region. Some uploads may be blocked, removed, age-restricted, or unavailable.
 
 **Important:** This is YouTube video playback, not a YouTube Music SDK. YouTube Music does not provide a public API that transfers Premium entitlements or lets Whisper stream its catalogue as native audio. Attribution does not grant streaming rights. Keep the official YouTube player visible and unmodified, and do not extract its audio, hide its controls, or re-host its content.
 
@@ -78,7 +79,7 @@ WHISPER includes a chat panel called **Flow**. It can answer general questions a
 1. Import this GitHub repository into Vercel and deploy it as a Vite project.
 2. In Vercel, open **Project Settings → Environment Variables**.
 3. Add `OPENAI_API_KEY` with an API key created in the OpenAI Platform. Do not put this key in a `VITE_*` variable, source file, or GitHub commit.
-4. Optionally add `FLOW_MODEL` to choose a model available to your API project. The default is `gpt-6.3-astra`.
+4. Optionally add `FLOW_MODEL` to choose a model available to your API project. The default is `gpt-6.3-astra` (choose a model enabled for your API project).
 5. Redeploy after adding the environment variable. Open the deployed WHISPER site and tap **Ask Flow**.
 
 The OpenAI API is a separate service from a ChatGPT subscription and may incur usage charges. Get a parent or guardian's permission before creating or using an API account if you are under 18, and set a low usage budget. Flow's responses can be inaccurate; verify important information.
