@@ -30,6 +30,7 @@ export default function App() {
   const [current, setCurrent] = useState(tracks[0])
   const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [moodLighting, setMoodLighting] = useState(() => read('whisper-mood-lighting', false))
   const [playbackError, setPlaybackError] = useState('')
   const [showNowPlaying, setShowNowPlaying] = useState(false)
   const [createdUploads, setCreatedUploads] = useState([])
@@ -193,6 +194,7 @@ export default function App() {
     }, 500)
     return () => clearInterval(timer)
   }, [musicKit, playing, current.appleMusicId])
+  useEffect(() => localStorage.setItem('whisper-mood-lighting', JSON.stringify(moodLighting)), [moodLighting])
   useEffect(() => localStorage.setItem('whisper-liked', JSON.stringify(liked)), [liked])
   useEffect(() => localStorage.setItem('whisper-playlists', JSON.stringify(playlists)), [playlists])
   // Playback starts directly from user click handlers to respect browser audio permissions.
@@ -465,15 +467,15 @@ export default function App() {
   const next = () => { const list = current.appleMusicId || current.audiusTrackId ? searchTracks.length ? searchTracks : audiusTrending : audiusTrending.length ? audiusTrending : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i + 1 + list.length) % list.length]) }
   const prev = () => { const list = current.appleMusicId || current.audiusTrackId ? searchTracks.length ? searchTracks : audiusTrending : audiusTrending.length ? audiusTrending : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i - 1 + list.length) % list.length]) }
   const themeByMood = {
-    Chill: ['#55d9ef', '#9b72ff', '#14243b'],
-    Happy: ['#ffbd59', '#ff6f91', '#382319'],
-    Sad: ['#6d9dff', '#b18cff', '#17213a'],
-    Focus: ['#55dfb2', '#4b9cff', '#142d2a'],
-    All: ['#a78bfa', '#ec75c8', '#2b1c3d']
+    Chill: ['#ff668f', '#ff9fc3', '#351523'],
+    Happy: ['#ff4d6d', '#ff9fba', '#3b1421'],
+    Sad: ['#d65a82', '#f2a0c0', '#291523'],
+    Focus: ['#ff456b', '#e77bb2', '#301321'],
+    All: ['#ff426f', '#ff9acb', '#321321']
   };
   const [themeA, themeB, themeGlow] = themeByMood[current.mood] || themeByMood.All;
   const appTheme = { '--music-accent': themeA, '--music-accent-2': themeB, '--music-glow': themeGlow };
-  return <div className="app" style={appTheme}>
+  return <div className={moodLighting ? "app mood-lighting-on" : "app"} style={appTheme}>
     {showIntro && <div className="intro-screen" role="status" aria-live="polite">
       <div className="intro-glow intro-glow-one"/><div className="intro-glow intro-glow-two"/>
       <div className="intro-content">
@@ -506,7 +508,7 @@ export default function App() {
         </div>
       </section>}
       {activeList !== 'Create' && <>
-<header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><button className="yt-open" onClick={signInToAppleMusic} disabled={!musicKit}>{appleMusicAuthorized ? 'Apple Music connected ✓' : 'Connect Apple Music'}</button><button className="yt-open" onClick={() => { window.open('https://music.youtube.com/', '_blank', 'noopener,noreferrer'); setPlaybackError('YouTube Music opened. This does not link your account to Whisper; Google does not provide a public YouTube Music account-connection API for third-party full-track playback.') }}>Connect YouTube Music ↗</button><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
+<header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><button className="mood-lighting-toggle" type="button" aria-pressed={moodLighting} onClick={() => setMoodLighting(value => !value)}><span className="lighting-switch"><i/></span><span><b>Mood Lighting</b><small>{moodLighting ? "ON · playback reactive" : "OFF"}</small></span></button><button className="yt-open" onClick={signInToAppleMusic} disabled={!musicKit}>{appleMusicAuthorized ? 'Apple Music connected ✓' : 'Connect Apple Music'}</button><button className="yt-open" onClick={() => { window.open('https://music.youtube.com/', '_blank', 'noopener,noreferrer'); setPlaybackError('YouTube Music opened. This does not link your account to Whisper; Google does not provide a public YouTube Music account-connection API for third-party full-track playback.') }}>Connect YouTube Music ↗</button><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
 <section className="youtube-link-box"><div><b>Play a full song</b><span>Paste a YouTube or YouTube Music video link.</span></div><div className="youtube-link-entry"><input value={youtubeUrl} onChange={e => { setYoutubeUrl(e.target.value); setYoutubeLinkError('') }} placeholder="Paste YouTube video link here"/><button onClick={playYouTubeLink}>Play video</button></div>{youtubeLinkError && <small>{youtubeLinkError}</small>}</section>
       <section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">TUNE INTO YOU</div><h2>What's your mood?</h2></div></div><div className="moods">{moods.map(m => <button key={m} className={mood === m ? 'mood selected' : 'mood'} onClick={() => setMood(m)}>{m === 'Chill' ? '🌊' : m === 'Happy' ? '☀️' : m === 'Sad' ? '🌧️' : m === 'Focus' ? '🎧' : '✦'} {m}</button>)}</div></section>
