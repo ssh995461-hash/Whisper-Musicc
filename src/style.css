@@ -315,3 +315,82 @@ header p{color:#e4bac9}.hero{background:linear-gradient(110deg,#57172e,#321321 6
   .flow-messages{padding:18px 16px}
   .flow-compose{padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
 }
+
+
+/* Refined music-reactive lighting and a clearer, seek-aware waveform.
+   The intro screen styles above are intentionally left untouched. */
+.app.mood-lighting-on .main{
+  animation:whisperAmbient 8s ease-in-out infinite alternate;
+}
+.app.mood-lighting-on .hero{
+  animation:whisperHeroAmbient 6s ease-in-out infinite alternate;
+}
+.app.mood-lighting-on .now-playing-overlay{
+  animation:whisperPlayerAmbient 7s ease-in-out infinite alternate;
+}
+@keyframes whisperAmbient{
+  from{filter:saturate(1);background-position:0 0}
+  to{filter:saturate(1.22);background-position:0 18px}
+}
+@keyframes whisperHeroAmbient{
+  from{box-shadow:0 0 16px color-mix(in srgb,var(--music-accent) 12%,transparent)}
+  to{box-shadow:0 0 42px color-mix(in srgb,var(--music-accent-2) 30%,transparent)}
+}
+@keyframes whisperPlayerAmbient{
+  from{filter:saturate(1)}
+  to{filter:saturate(1.18)}
+}
+.wave-timebar{
+  isolation:isolate;
+  --wave-unplayed:color-mix(in srgb,var(--music-accent) 24%,#34313b);
+}
+.wave-timebar i,
+.app.mood-lighting-on .wave-timebar i{
+  background:var(--wave-unplayed) !important;
+  box-shadow:none;
+  opacity:.78;
+  transition:background .28s ease,opacity .28s ease,filter .28s ease,box-shadow .28s ease;
+}
+.wave-timebar i.is-played,
+.app.mood-lighting-on .wave-timebar i.is-played{
+  background:linear-gradient(180deg,var(--music-accent-2),var(--music-accent)) !important;
+  opacity:1;
+  box-shadow:0 0 7px color-mix(in srgb,var(--music-accent) 58%,transparent);
+}
+.wave-timebar.is-playing i{
+  animation:wavePulse 1.25s ease-in-out infinite alternate !important;
+  animation-delay:var(--bar-delay) !important;
+}
+.wave-timebar.is-playing i.is-played{
+  filter:brightness(1.12);
+}
+.app.mood-lighting-on .wave-timebar.is-playing i{
+  animation:wavePulse 1.15s ease-in-out infinite alternate,moodBarGlow 2.8s ease-in-out infinite !important;
+  animation-delay:var(--bar-delay),calc(var(--bar-delay) * 1.4) !important;
+}
+.wave-timebar.is-playing:after{
+  left:clamp(0%,var(--played),100%);
+  width:2px;
+  border-radius:3px;
+  background:#fff;
+  box-shadow:0 0 8px 2px var(--music-accent),0 0 18px var(--music-accent-2);
+}
+.mood-lighting-toggle{
+  box-shadow:0 0 0 0 color-mix(in srgb,var(--music-accent) 0%,transparent);
+  transition:background .3s ease,border-color .3s ease,box-shadow .3s ease;
+}
+.app.mood-lighting-on .mood-lighting-toggle{
+  border-color:var(--music-accent);
+  background:color-mix(in srgb,var(--music-accent) 18%,#25101b);
+  box-shadow:0 0 18px color-mix(in srgb,var(--music-accent) 24%,transparent);
+}
+.app.mood-lighting-on .mood-lighting-toggle[aria-pressed="true"] .lighting-switch{
+  background:var(--music-accent);
+  box-shadow:0 0 10px var(--music-accent);
+}
+@media(prefers-reduced-motion:reduce){
+  .app.mood-lighting-on .main,.app.mood-lighting-on .hero,.app.mood-lighting-on .now-playing-overlay,
+  .wave-timebar.is-playing i,.app.mood-lighting-on .wave-timebar.is-playing i{
+    animation:none!important;
+  }
+}
