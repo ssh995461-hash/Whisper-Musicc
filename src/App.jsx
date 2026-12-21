@@ -32,6 +32,10 @@ export default function App() {
   const [progress, setProgress] = useState(0)
   const [playbackError, setPlaybackError] = useState('')
   const [showNowPlaying, setShowNowPlaying] = useState(false)
+  const [flowOpen, setFlowOpen] = useState(false)
+  const [flowInput, setFlowInput] = useState('')
+  const [flowBusy, setFlowBusy] = useState(false)
+  const [flowMessages, setFlowMessages] = useState([{ role: 'assistant', content: 'Hey! I’m Flow, your WHISPER AI. Ask me anything or tell me your mood and I’ll suggest music. ✨' }])
   const [musicKit, setMusicKit] = useState(null)
   const [appleMusicReady, setAppleMusicReady] = useState(false)
   const [appleMusicAuthorized, setAppleMusicAuthorized] = useState(false)
@@ -368,6 +372,21 @@ export default function App() {
       setPlaying(false)
     }
   }
+  const sendToFlow = async (message = flowInput) => {
+    const content = message.trim()
+    if (!content || flowBusy) return
+    const nextMessages = [...flowMessages, { role: 'user', content }]
+    setFlowMessages(nextMessages)
+    setFlowInput('')
+    setFlowBusy(true)
+    try {
+      const response = await fetch('/api/flow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: nextMessages.slice(-12).map(({ role, content }) => ({ role, content })) }) })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Flow is temporarily unavailable.')
+      setFlowMessages(items => [...items, { role: 'assistant', content: data.answer || 'I could not create a reply. Try again.' }])
+    } catch (error) { setFlowMessages(items => [...items, { role: 'assistant', content: error.message || 'Flow could not connect. Please try again.' }]) }
+    finally { setFlowBusy(false) }
+  }
   const toggleLike = id => setLiked(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id])
   const addPlaylist = () => { const name = prompt('Name your playlist'); if (name?.trim()) setPlaylists(v => [...v, { id: Date.now(), name: name.trim(), ids: [] }]) }
   const addToPlaylist = id => { const target = playlists[0]; if (target) setPlaylists(v => v.map(p => p.id === target.id ? { ...p, ids: [...new Set([...p.ids, id])] } : p)); alert('Added to ' + (target?.name || 'playlist')) }
@@ -446,6 +465,14 @@ export default function App() {
         {current.youtubeVideoId ? <div className="youtube-credit">Playback provided by YouTube · <a href={'https://music.youtube.com/search?q=' + encodeURIComponent(current.title + ' ' + current.artist)} target="_blank" rel="noreferrer">Find on YouTube Music ↗</a></div> : <div className="now-playing-note">{current.audiusTrackId ? 'Full track streaming provided by Audius · Open music catalogue' : current.appleMusicId ? 'Apple Music full-track playback' : 'Choose an available Audius track to play music inside Whisper'}</div>}
       </div>
     </div>}
+    <button className="flow-fab" onClick={() => setFlowOpen(v => !v)} aria-label="Open Flow AI"><Sparkles size={19}/><span>Ask Flow</span></button>
+    {flowOpen && <section className="flow-panel" aria-label="Flow AI assistant">
+      <div className="flow-header"><div className="flow-avatar"><Sparkles size={20}/></div><div><b>FLOW</b><span>WHISPER’S AI ASSISTANT</span></div><button onClick={() => setFlowOpen(false)} aria-label="Close Flow">×</button></div>
+      <div className="flow-suggestions"><button onClick={() => sendToFlow("Suggest 5 songs for a calm evening.")}>🌙 Calm evening</button><button onClick={() => sendToFlow("Suggest upbeat songs to lift my mood.")}>☀️ Boost my mood</button><button onClick={() => sendToFlow("Suggest songs similar to Night Changes by One Direction.")}>🎧 Similar songs</button></div>
+      <div className="flow-messages">{flowMessages.map((item, index) => <div key={index} className={"flow-message " + item.role}><span>{item.content}</span></div>)}{flowBusy && <div className="flow-message assistant"><span className="flow-typing">Flow is thinking…</span></div>}</div>
+      <form className="flow-compose" onSubmit={e => { e.preventDefault(); sendToFlow() }}><input value={flowInput} onChange={e => setFlowInput(e.target.value)} placeholder="Ask Flow anything…" maxLength={1200}/><button type="submit" disabled={flowBusy || !flowInput.trim()} aria-label="Send message"><Sparkles size={17}/></button></form>
+      <div className="flow-disclaimer">AI can make mistakes. Check important information.</div>
+    </section>}
     <footer className="player"><div className="now" role="button" tabIndex={0} onClick={() => setShowNowPlaying(true)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setShowNowPlaying(true) }} title="Open full player"><img src={current.cover} alt=""/><div><b>{current.title}</b><span>{current.artist}</span></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)}><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div><div className="controls"><div className="control-buttons"><button onClick={prev}><SkipBack/></button><button className="play-btn" onClick={togglePlayback}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next}><SkipForward/></button></div>{playbackError && <div className="playback-error" role="status">{playbackError}</div>}<div className="timeline"><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><input type="range" min="0" max={audio.current?.duration || 100} value={progress} onChange={e => { const time = Number(e.target.value); if (current.appleMusicId && musicKit) musicKit.seekToTime(time); else if (audio.current) audio.current.currentTime = time; setProgress(time) }}/><span>{audio.current?.duration ? Math.floor(audio.current.duration / 60)+':'+String(Math.floor(audio.current.duration % 60)).padStart(2,'0') : '—:—'}</span></div></div><div className="volume"><Volume2 size={18}/><span>WHISPER PLAYER</span></div><audio ref={audio} src={current.audio || undefined} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={e => { if (e.currentTarget.src && current.audio) { setPlaying(false); setPlaybackError('This preview could not be loaded. Full-track playback needs an authorized music provider, or use the embedded YouTube player.') } }} onTimeUpdate={e => setProgress(e.currentTarget.currentTime)} onEnded={next}/></footer>
   </div>
 }
