@@ -294,6 +294,15 @@ export default function App() {
       }
       return
     }
+    if (t.localOnly && t.audio) {
+      const el = audio.current
+      setCurrent(t); setProgress(0); setShowNowPlaying(true); setPlaying(false)
+      if (!el) return
+      el.pause(); el.src = t.audio; el.load()
+      try { await el.play(); setPlaying(true) }
+      catch { setPlaybackError('Your browser could not play this uploaded audio file.') }
+      return
+    }
     // Keep playback inside Whisper. Without a YouTube video ID or an authorized
     // full-track provider, do not redirect or play a short catalogue preview.
     setCurrent(t)
