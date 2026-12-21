@@ -17,6 +17,9 @@ const isConnectionError = error => (typeof navigator !== 'undefined' && navigato
 export default function App() {
   const [query, setQuery] = useState('')
   const [showIntro, setShowIntro] = useState(true)
+  const [welcomeComplete, setWelcomeComplete] = useState(() => read('whisper-welcome-complete', false))
+  const [allowLocationPreference, setAllowLocationPreference] = useState(() => read('whisper-location-preference', false))
+  const [allowCameraPreference, setAllowCameraPreference] = useState(() => read('whisper-camera-preference', false))
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [youtubeLinkError, setYoutubeLinkError] = useState('')
   const [searchTracks, setSearchTracks] = useState([])
@@ -483,6 +486,23 @@ export default function App() {
         <div className="intro-wordmark">whisper<span>.</span></div>
         <p className="intro-message">Instead of listening to <strong>pads ki aunty ka whisper</strong>,<br/> listen to <strong>this Whisper.</strong></p>
         <div className="intro-loading"><i/></div>
+      </div>
+    </div>}
+    {!showIntro && !welcomeComplete && <div className="welcome-screen" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div className="welcome-card">
+        <div className="welcome-mark"><Headphones size={30}/></div>
+        <p className="welcome-kicker">WELCOME TO</p>
+        <h1 id="welcome-title">WHISPER<span>.</span></h1>
+        <p className="welcome-copy">Your music space, your choices. Before you start, review these optional privacy preferences.</p>
+        <label className="welcome-choice"><input type="checkbox" checked={allowLocationPreference} onChange={e => setAllowLocationPreference(e.target.checked)}/><span><b>Location-based recommendations</b><small>Save your preference. WHISPER will ask for device location only if you later use a feature that needs it.</small></span></label>
+        <label className="welcome-choice"><input type="checkbox" checked={allowCameraPreference} onChange={e => setAllowCameraPreference(e.target.checked)}/><span><b>Camera features</b><small>Save your preference. Camera access will only be requested when you choose a camera feature.</small></span></label>
+        <p className="welcome-privacy">You can change these choices later. Contacts are not collected, and WHISPER does not email your personal information.</p>
+        <button className="welcome-continue" onClick={() => {
+          localStorage.setItem('whisper-location-preference', JSON.stringify(allowLocationPreference));
+          localStorage.setItem('whisper-camera-preference', JSON.stringify(allowCameraPreference));
+          localStorage.setItem('whisper-welcome-complete', 'true');
+          setWelcomeComplete(true);
+        }}>Continue to WHISPER <span>→</span></button>
       </div>
     </div>}
     <aside className="sidebar"><div className="brand"><span className="brand-icon"><Headphones size={21}/></span> whisper<span className="dot">.</span></div>
