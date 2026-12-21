@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Home, Search, Heart, Play, Pause, SkipBack, SkipForward, Plus, Music2, Volume2, Headphones, Sparkles, Upload } from 'lucide-react'
 
+const safeCover = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#641b3c"/><stop offset="1" stop-color="#100d19"/></linearGradient><radialGradient id="r"><stop stop-color="#ff9fc4" stop-opacity=".7"/><stop offset="1" stop-color="#ff9fc4" stop-opacity="0"/></radialGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="430" cy="150" r="250" fill="url(#r)"/><circle cx="300" cy="300" r="175" fill="none" stroke="#ffd9e9" stroke-opacity=".55" stroke-width="3"/><circle cx="300" cy="300" r="110" fill="none" stroke="#ffe66b" stroke-opacity=".6" stroke-width="3"/><path d="M90 420 Q300 170 510 420" fill="none" stroke="#ff78ad" stroke-width="4"/><text x="300" y="520" text-anchor="middle" fill="#ffe4ef" font-family="Arial" font-size="28" letter-spacing="9">WHISPER</text></svg>')
+
 const tracks = [
   { id: 1, title: 'Night Changes', artist: 'One Direction', mood: 'Chill', genre: 'Pop', cover: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=600', audio: '' },
   { id: 2, title: 'Golden Hour', artist: 'JVKE', mood: 'Happy', genre: 'Pop', cover: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=600', audio: '' },
   { id: 3, title: 'Ocean Eyes', artist: 'Billie Eilish', mood: 'Sad', genre: 'Indie', cover: 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=600', audio: '' },
   { id: 4, title: 'Midnight City', artist: 'M83', mood: 'Focus', genre: 'Electronic', cover: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=600', audio: '' },
   { id: 5, title: 'Sunset Lover', artist: 'Petit Biscuit', mood: 'Chill', genre: 'Electronic', cover: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=600', audio: '' },
-  { id: 6, title: 'Levitating', artist: 'Dua Lipa', mood: 'Happy', genre: 'Dance', cover: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=600', audio: '' },
+  { id: 6, title: 'Levitating', artist: 'Dua Lipa', mood: 'Happy', genre: 'Dance', cover: safeCover, audio: '' },
 ]
 const moods = ['All', 'Chill', 'Happy', 'Sad', 'Focus']
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
@@ -107,7 +109,7 @@ export default function App() {
           title: item.title || 'Untitled track',
           artist: item.user?.name || item.user?.handle || 'Audius creator',
           mood: 'All', genre: item.genre || 'Music',
-          cover: item.artwork?.['1000x1000'] || item.artwork?.['480x480'] || item.artwork?.['150x150'] || '',
+          cover: safeCover,
           audio: 'https://api.audius.co/v1/tracks/' + encodeURIComponent(item.id) + '/stream?app_name=WhisperMusic',
           duration: item.duration || 0, permalink: item.permalink || ''
         })));
@@ -135,7 +137,7 @@ export default function App() {
             id: 'audius-' + item.id, audiusTrackId: item.id,
             title: item.title || 'Untitled track', artist: item.user?.name || item.user?.handle || 'Audius creator',
             mood: 'All', genre: item.genre || 'Music',
-            cover: item.artwork?.['1000x1000'] || item.artwork?.['480x480'] || item.artwork?.['150x150'] || '',
+            cover: safeCover,
             audio: 'https://api.audius.co/v1/tracks/' + encodeURIComponent(item.id) + '/stream?app_name=WhisperMusic',
             duration: item.duration || 0, permalink: item.permalink || ''
           })));
@@ -148,7 +150,7 @@ export default function App() {
             title: item.attributes?.name || 'Unknown track',
             artist: item.attributes?.artistName || 'Unknown artist',
             mood: 'All', genre: item.attributes?.genreNames?.[0] || 'Music',
-            cover: (item.attributes?.artwork?.url || '').replace('{w}', '600').replace('{h}', '600'),
+            cover: safeCover,
             audio: '', previewUnavailable: false
           })))
         } else if (youtubeApiKey) {
@@ -165,7 +167,7 @@ export default function App() {
             title: item.snippet?.title || 'YouTube video',
             artist: item.snippet?.channelTitle || 'YouTube creator',
             mood: 'All', genre: 'YouTube Music video',
-            cover: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || '',
+            cover: safeCover,
             audio: ''
           })))
         } else {
@@ -176,7 +178,7 @@ export default function App() {
             id: 'itunes-' + (item.trackId || index), title: item.trackName || 'Unknown track',
             artist: item.artistName || 'Unknown artist', mood: 'All',
             genre: item.primaryGenreName || 'Music',
-            cover: (item.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
+            cover: safeCover,
             audio: item.previewUrl || '', previewUnavailable: !item.previewUrl
           })))
         }
@@ -223,7 +225,7 @@ export default function App() {
       artist: createArtist.trim(),
       mood: 'All',
       genre: 'Community',
-      cover: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=600',
+      cover: safeCover,
       audio: createFile.type.startsWith('audio/') ? url : '',
       videoUrl: createFile.type.startsWith('video/') ? url : '',
       localOnly: true
@@ -524,7 +526,7 @@ export default function App() {
           <p className="create-notice">Uploads currently stay on this device for preview and search. Public community publishing needs secure cloud storage, user accounts, copyright review and moderation before everyone can access a track.</p>
         </div>
         <div className="section"><div className="section-head"><div><div className="eyebrow">YOUR CONTRIBUTIONS</div><h2>Created on this device</h2></div><span className="muted">{createdUploads.length} uploads</span></div>
-          {createdUploads.length ? <div className="track-grid">{createdUploads.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => { if (t.videoUrl) { setCurrent(t); setShowNowPlaying(true) } else choose(t) }}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div></div><div className="track-bottom"><span>Local upload</span><span>Not public</span></div></article>)}</div> : <div className="empty">Your uploads will appear here.</div>}
+          {createdUploads.length ? <div className="track-grid">{createdUploads.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={safeCover} alt=""/><button className="cover-play" onClick={() => { if (t.videoUrl) { setCurrent(t); setShowNowPlaying(true) } else choose(t) }}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div></div><div className="track-bottom"><span>Local upload</span><span>Not public</span></div></article>)}</div> : <div className="empty">Your uploads will appear here.</div>}
         </div>
       </section>}
       {activeList !== 'Create' && <>
@@ -532,13 +534,13 @@ export default function App() {
 <section className="youtube-link-box"><div><b>Play a full song</b><span>Paste a YouTube or YouTube Music video link.</span></div><div className="youtube-link-entry"><input value={youtubeUrl} onChange={e => { setYoutubeUrl(e.target.value); setYoutubeLinkError('') }} placeholder="Paste YouTube video link here"/><button onClick={playYouTubeLink}>Play video</button></div>{youtubeLinkError && <small>{youtubeLinkError}</small>}</section>
       <section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">TUNE INTO YOU</div><h2>What's your mood?</h2></div></div><div className="moods">{moods.map(m => <button key={m} className={mood === m ? 'mood selected' : 'mood'} onClick={() => setMood(m)}>{m === 'Chill' ? '🌊' : m === 'Happy' ? '☀️' : m === 'Sad' ? '🌧️' : m === 'Focus' ? '🎧' : '✦'} {m}</button>)}</div></section>
-      <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? 'AUDIUS MUSIC SEARCH' : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!!t.previewUnavailable} title={t.youtubeVideoId ? "Play YouTube video" : t.previewUnavailable ? "Preview unavailable" : "Play preview"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><div className="track-actions"><button className="yt-open" onClick={() => choose(t)}>{t.youtubeVideoId ? 'Play in WHISPER' : t.appleMusicId ? 'Play full track' : 'Play in WHISPER'}</button><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
+      <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? 'AUDIUS MUSIC SEARCH' : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={safeCover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!!t.previewUnavailable} title={t.youtubeVideoId ? "Play YouTube video" : t.previewUnavailable ? "Preview unavailable" : "Play preview"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><div className="track-actions"><button className="yt-open" onClick={() => choose(t)}>{t.youtubeVideoId ? 'Play in WHISPER' : t.appleMusicId ? 'Play full track' : 'Play in WHISPER'}</button><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
       </>}
     </main>
     {showNowPlaying && <div className="now-playing-overlay">
       <div className="now-playing-top"><button onClick={() => setShowNowPlaying(false)} aria-label="Close player">⌄</button><span>NOW PLAYING</span><span>WHISPER</span></div>
       <div className="now-playing-content">
-        {current.videoUrl ? <video className="now-playing-art" src={current.videoUrl} controls autoPlay/> : current.audiusTrackId ? <div className="audius-player-art"><img className="now-playing-art" src={current.cover} alt={current.title + ' cover artwork'}/></div> : current.youtubeVideoId ? <div className="youtube-embed"><iframe src={'https://www.youtube.com/embed/' + encodeURIComponent(current.youtubeVideoId) + '?playsinline=1&rel=0'} title={current.title + ' on YouTube'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <img className="now-playing-art" src={current.cover} alt={current.title + ' cover artwork'}/>}
+        {current.videoUrl ? <video className="now-playing-art" src={current.videoUrl} controls autoPlay/> : current.audiusTrackId ? <div className="audius-player-art"><img className="now-playing-art" src={safeCover} alt={current.title + ' cover artwork'}/></div> : current.youtubeVideoId ? <div className="youtube-embed"><iframe src={'https://www.youtube.com/embed/' + encodeURIComponent(current.youtubeVideoId) + '?playsinline=1&rel=0'} title={current.title + ' on YouTube'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <img className="now-playing-art" src={safeCover} alt={current.title + ' cover artwork'}/>}
         <div className="now-playing-meta"><div><div className="eyebrow">PLAYING FROM WHISPER</div><h2>{current.title}</h2><p>{current.artist}</p></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)} aria-label="Like song"><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div>
         {!current.youtubeVideoId && <div className="now-playing-tags"><span>{current.genre || 'Music'}</span><span>{current.mood || 'Preview'}</span></div>}
         {!current.youtubeVideoId && <div className="now-playing-progress"><div className={playing ? 'wave-timebar is-playing' : 'wave-timebar'} style={{ '--played': ((progress / (current.appleMusicId && musicKit ? (musicKit.player?.currentPlaybackDuration || 1) : (audio.current?.duration || 1))) * 100) + '%' }} aria-hidden="true">{Array.from({length:72}, (_,i) => <i key={i} style={{ '--bar-height': (12 + Math.abs(Math.sin(i * 1.73) * Math.cos(i * .31)) * 75) + '%', '--bar-delay': (i % 13 * -0.09) + 's' }}/>)}</div><input aria-label="Track position" type="range" min="0" max={current.appleMusicId && musicKit ? (musicKit.player?.currentPlaybackDuration || 100) : (audio.current?.duration || 100)} value={progress} onChange={e => { const time = Number(e.target.value); if (current.appleMusicId && musicKit) musicKit.seekToTime(time); else if (audio.current) audio.current.currentTime = time; setProgress(time) }}/><div><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><span>{(current.appleMusicId && musicKit ? musicKit.player?.currentPlaybackDuration : audio.current?.duration) ? Math.floor((current.appleMusicId && musicKit ? musicKit.player.currentPlaybackDuration : audio.current.duration) / 60)+':'+String(Math.floor((current.appleMusicId && musicKit ? musicKit.player.currentPlaybackDuration : audio.current.duration) % 60)).padStart(2,'0') : '—:—'}</span></div></div>}
@@ -555,6 +557,6 @@ export default function App() {
       <form className="flow-compose" onSubmit={e => { e.preventDefault(); sendToFlow() }}><input value={flowInput} onChange={e => setFlowInput(e.target.value)} placeholder="Ask Flow anything…" maxLength={1200}/><button type="submit" disabled={flowBusy || !flowInput.trim()} aria-label="Send message"><Sparkles size={17}/></button></form>
       <div className="flow-disclaimer">AI can make mistakes. Check important information.</div>
     </section>}
-    <footer className="player"><div className="now" role="button" tabIndex={0} onClick={() => setShowNowPlaying(true)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setShowNowPlaying(true) }} title="Open full player"><img src={current.cover} alt=""/><div><b>{current.title}</b><span>{current.artist}</span></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)}><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div><div className="controls"><div className="control-buttons"><button onClick={prev}><SkipBack/></button><button className="play-btn" onClick={togglePlayback}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next}><SkipForward/></button></div>{playbackError && <div className="playback-error" role="status">{playbackError}</div>}<div className="timeline"><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><input type="range" min="0" max={audio.current?.duration || 100} value={progress} onChange={e => { const time = Number(e.target.value); if (current.appleMusicId && musicKit) musicKit.seekToTime(time); else if (audio.current) audio.current.currentTime = time; setProgress(time) }}/><span>{audio.current?.duration ? Math.floor(audio.current.duration / 60)+':'+String(Math.floor(audio.current.duration % 60)).padStart(2,'0') : '—:—'}</span></div></div><div className="volume"><Volume2 size={18}/><span>WHISPER PLAYER</span></div><audio ref={audio} src={current.audio || undefined} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={e => { if (e.currentTarget.src && current.audio) { setPlaying(false); setPlaybackError('This preview could not be loaded. Full-track playback needs an authorized music provider, or use the embedded YouTube player.') } }} onTimeUpdate={e => setProgress(e.currentTarget.currentTime)} onEnded={next}/></footer>
+    <footer className="player"><div className="now" role="button" tabIndex={0} onClick={() => setShowNowPlaying(true)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setShowNowPlaying(true) }} title="Open full player"><img src={safeCover} alt=""/><div><b>{current.title}</b><span>{current.artist}</span></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)}><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div><div className="controls"><div className="control-buttons"><button onClick={prev}><SkipBack/></button><button className="play-btn" onClick={togglePlayback}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next}><SkipForward/></button></div>{playbackError && <div className="playback-error" role="status">{playbackError}</div>}<div className="timeline"><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><input type="range" min="0" max={audio.current?.duration || 100} value={progress} onChange={e => { const time = Number(e.target.value); if (current.appleMusicId && musicKit) musicKit.seekToTime(time); else if (audio.current) audio.current.currentTime = time; setProgress(time) }}/><span>{audio.current?.duration ? Math.floor(audio.current.duration / 60)+':'+String(Math.floor(audio.current.duration % 60)).padStart(2,'0') : '—:—'}</span></div></div><div className="volume"><Volume2 size={18}/><span>WHISPER PLAYER</span></div><audio ref={audio} src={current.audio || undefined} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={e => { if (e.currentTarget.src && current.audio) { setPlaying(false); setPlaybackError('This preview could not be loaded. Full-track playback needs an authorized music provider, or use the embedded YouTube player.') } }} onTimeUpdate={e => setProgress(e.currentTarget.currentTime)} onEnded={next}/></footer>
   </div>
 }
