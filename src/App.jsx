@@ -486,7 +486,7 @@ export default function App() {
       <div className="intro-content">
         <div className="intro-logo"><Headphones size={38}/><span className="intro-eq"><i/><i/><i/><i/><i/></span></div>
         <div className="intro-wordmark">whisper<span>.</span></div>
-        <p className="intro-message">Instead of listening to <strong>pads ki aunty ka whisper</strong>,<br/> listen to <strong>this Whisper.</strong></p>
+        <p className="intro-message">instead of listening pados ki aunty ka whisper listen to this whisper</p>
         <div className="intro-loading"><i/></div>
       </div>
     </div>}
