@@ -67,3 +67,20 @@ npm run preview
 ```
 
 This is a web app starter. Whisper user accounts, cloud-synced playlists, a production backend, and native Android/iOS packaging require additional work.
+
+
+## FLOW AI assistant
+
+WHISPER includes a chat panel called **Flow**. It can answer general questions and suggest music based on a mood, artist, or listening request. The browser calls the serverless endpoint at `/api/flow`; the AI credential stays on the server and is never bundled into the frontend.
+
+### Deploy and connect Flow
+
+1. Import this GitHub repository into Vercel and deploy it as a Vite project.
+2. In Vercel, open **Project Settings → Environment Variables**.
+3. Add `OPENAI_API_KEY` with an API key created in the OpenAI Platform. Do not put this key in a `VITE_*` variable, source file, or GitHub commit.
+4. Optionally add `FLOW_MODEL` to choose a model available to your API project. The default is `gpt-6.3-astra`.
+5. Redeploy after adding the environment variable. Open the deployed WHISPER site and tap **Ask Flow**.
+
+The OpenAI API is a separate service from a ChatGPT subscription and may incur usage charges. Get a parent or guardian's permission before creating or using an API account if you are under 18, and set a low usage budget. Flow's responses can be inaccurate; verify important information.
+
+For local development, use Vercel's local development command so the `/api/flow` serverless function is available; plain `vite` alone only serves the frontend.
