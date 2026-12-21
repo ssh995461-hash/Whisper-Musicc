@@ -296,3 +296,22 @@ header p{color:#e4bac9}.hero{background:linear-gradient(110deg,#57172e,#321321 6
 .player{backdrop-filter:none;}
 @media (max-width:700px){.wave-timebar{height:64px;gap:2px}.intro-glow{filter:blur(35px)}.track:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.wave-timebar i{animation:none!important}}
+
+/* Mobile Flow chat is a dedicated full-screen assistant experience. */
+@media(max-width:620px){
+  .flow-panel.flow-screen{
+    inset:0;
+    right:0;
+    bottom:0;
+    width:100%;
+    height:100dvh;
+    max-height:100dvh;
+    border:0;
+    border-radius:0;
+    padding-bottom:env(safe-area-inset-bottom);
+    z-index:50;
+  }
+  .flow-fab{bottom:146px;right:14px}
+  .flow-messages{padding:18px 16px}
+  .flow-compose{padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+}
