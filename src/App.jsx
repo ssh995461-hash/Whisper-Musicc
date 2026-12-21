@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Home, Search, Heart, Play, Pause, SkipBack, SkipForward, Plus, Music2, Volume2, Headphones, Sparkles } from 'lucide-react'
+import { Home, Search, Heart, Play, Pause, SkipBack, SkipForward, Plus, Music2, Volume2, Headphones, Sparkles, Upload } from 'lucide-react'
 
 const tracks = [
   { id: 1, title: 'Night Changes', artist: 'One Direction', mood: 'Chill', genre: 'Pop', cover: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=600', audio: '' },
@@ -32,6 +32,11 @@ export default function App() {
   const [progress, setProgress] = useState(0)
   const [playbackError, setPlaybackError] = useState('')
   const [showNowPlaying, setShowNowPlaying] = useState(false)
+  const [createdUploads, setCreatedUploads] = useState([])
+  const [createTitle, setCreateTitle] = useState('')
+  const [createArtist, setCreateArtist] = useState('')
+  const [createFile, setCreateFile] = useState(null)
+  const [createMessage, setCreateMessage] = useState('')
   const [flowOpen, setFlowOpen] = useState(false)
   const [flowInput, setFlowInput] = useState('')
   const [flowBusy, setFlowBusy] = useState(false)
@@ -192,11 +197,38 @@ export default function App() {
   useEffect(() => localStorage.setItem('whisper-playlists', JSON.stringify(playlists)), [playlists])
   // Playback starts directly from user click handlers to respect browser audio permissions.
   const visible = useMemo(() => {
-    if (query.trim()) return searchTracks.filter(t => mood === 'All' || t.mood === mood)
+    if (query.trim()) return [...createdUploads.filter(t => (t.title + ' ' + t.artist).toLowerCase().includes(query.trim().toLowerCase())), ...searchTracks].filter(t => mood === 'All' || t.mood === mood)
     let catalogue = audiusTrending.length ? audiusTrending : tracks;
     let list = activeList === 'Liked Songs' ? catalogue.filter(t => liked.includes(t.id)) : activeList === 'Home' || activeList === 'Search' ? catalogue : playlists.filter(p => p.name === activeList).flatMap(p => catalogue.filter(t => p.ids.includes(t.id)))
     return list.filter(t => mood === 'All' || t.mood === mood)
-  }, [query, searchTracks, mood, liked, playlists, activeList, audiusTrending])
+  }, [query, searchTracks, mood, liked, playlists, activeList, audiusTrending, createdUploads])
+  const publishLocalUpload = () => {
+    if (!createTitle.trim() || !createArtist.trim() || !createFile) {
+      setCreateMessage('Add a song title, artist name, and an audio or video file.')
+      return
+    }
+    if (!createFile.type.startsWith('audio/') && !createFile.type.startsWith('video/')) {
+      setCreateMessage('Please choose a supported audio or video file.')
+      return
+    }
+    const url = URL.createObjectURL(createFile)
+    const item = {
+      id: 'created-' + Date.now(),
+      title: createTitle.trim(),
+      artist: createArtist.trim(),
+      mood: 'All',
+      genre: 'Community',
+      cover: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=600',
+      audio: createFile.type.startsWith('audio/') ? url : '',
+      videoUrl: createFile.type.startsWith('video/') ? url : '',
+      localOnly: true
+    }
+    setCreatedUploads(items => [item, ...items])
+    setCreateTitle('')
+    setCreateArtist('')
+    setCreateFile(null)
+    setCreateMessage('Added on this device. Community publishing will be enabled when secure shared storage and review are connected.')
+  }
   const signInToAppleMusic = async () => {
     if (!musicKit) return setAppleMusicError('Apple Music is not configured yet.')
     try {
@@ -443,26 +475,45 @@ export default function App() {
       </div>
     </div>}
     <aside className="sidebar"><div className="brand"><span className="brand-icon"><Headphones size={21}/></span> whisper<span className="dot">.</span></div>
-      <div className="nav-label">MENU</div><button className={activeList === 'Home' ? 'nav active' : 'nav'} onClick={() => setActiveList('Home')}><Home/> Home</button><button className={activeList === 'Search' ? 'nav active' : 'nav'} onClick={() => setActiveList('Search')}><Search/> Explore</button><button className={activeList === 'Liked Songs' ? 'nav active' : 'nav'} onClick={() => setActiveList('Liked Songs')}><Heart/> Liked Songs</button>
+      <div className="nav-label">MENU</div><button className={activeList === 'Create' ? 'nav active' : 'nav'} onClick={() => { setActiveList('Create'); setQuery('') }}><Upload/> Create</button><button className={activeList === 'Home' ? 'nav active' : 'nav'} onClick={() => setActiveList('Home')}><Home/> Home</button><button className={activeList === 'Search' ? 'nav active' : 'nav'} onClick={() => setActiveList('Search')}><Search/> Explore</button><button className={activeList === 'Liked Songs' ? 'nav active' : 'nav'} onClick={() => setActiveList('Liked Songs')}><Heart/> Liked Songs</button>
       <div className="nav-label playlists-label">YOUR COLLECTION <button onClick={addPlaylist}><Plus size={16}/></button></div>{playlists.map(p => <button key={p.id} className={activeList === p.name ? 'nav active' : 'nav'} onClick={() => setActiveList(p.name)}><Music2/> {p.name}</button>)}
       <div className="side-note"><Sparkles size={17}/><b>Your sound, your mood.</b><span>Discover something that feels right.</span></div>
     </aside>
-    <main className="main"><header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><button className="yt-open" onClick={signInToAppleMusic} disabled={!musicKit}>{appleMusicAuthorized ? 'Apple Music connected ✓' : 'Connect Apple Music'}</button><button className="yt-open" onClick={() => { window.open('https://music.youtube.com/', '_blank', 'noopener,noreferrer'); setPlaybackError('YouTube Music opened. This does not link your account to Whisper; Google does not provide a public YouTube Music account-connection API for third-party full-track playback.') }}>Connect YouTube Music ↗</button><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
+    <main className="main">
+      {activeList === 'Create' && <section className="create-screen">
+        <div className="eyebrow">WHISPER COMMUNITY STUDIO</div><h1>Create</h1><p className="create-intro">Add your original music or audio you have permission to share.</p>
+        <div className="create-card">
+          <label>Song title<input value={createTitle} onChange={e => setCreateTitle(e.target.value)} placeholder="Enter song name"/></label>
+          <label>Artist / creator<input value={createArtist} onChange={e => setCreateArtist(e.target.value)} placeholder="Enter artist name"/></label>
+          <label className="create-upload"><Upload size={25}/><b>{createFile ? createFile.name : 'Choose audio or video file'}</b><span>Audio and video files supported by your browser</span><input type="file" accept="audio/*,video/*" onChange={e => { setCreateFile(e.target.files?.[0] || null); setCreateMessage('') }}/></label>
+          {createFile && (createFile.type.startsWith('video/') ? <video className="create-preview" src={URL.createObjectURL(createFile)} controls/> : <audio className="create-preview-audio" src={URL.createObjectURL(createFile)} controls/>)}
+          <label className="create-rights"><input type="checkbox" id="create-rights-check"/> I own this recording or have permission to share it publicly.</label>
+          <button className="primary" onClick={() => { const check = document.getElementById('create-rights-check'); if (!check?.checked) { setCreateMessage('Please confirm you have the rights to share this recording.'); return } publishLocalUpload() }}><Upload size={17}/> Add to my WHISPER</button>
+          {createMessage && <p className="create-message">{createMessage}</p>}
+          <p className="create-notice">Uploads currently stay on this device for preview and search. Public community publishing needs secure cloud storage, user accounts, copyright review and moderation before everyone can access a track.</p>
+        </div>
+        <div className="section"><div className="section-head"><div><div className="eyebrow">YOUR CONTRIBUTIONS</div><h2>Created on this device</h2></div><span className="muted">{createdUploads.length} uploads</span></div>
+          {createdUploads.length ? <div className="track-grid">{createdUploads.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => { if (t.videoUrl) { setCurrent(t); setShowNowPlaying(true) } else choose(t) }}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div></div><div className="track-bottom"><span>Local upload</span><span>Not public</span></div></article>)}</div> : <div className="empty">Your uploads will appear here.</div>}
+        </div>
+      </section>}
+      {activeList !== 'Create' && <>
+<header><div><div className="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>{activeList === 'Home' ? 'Feel the music.' : activeList}</h1><p>Every mood has a melody. Find yours.</p></div><button className="yt-open" onClick={signInToAppleMusic} disabled={!musicKit}>{appleMusicAuthorized ? 'Apple Music connected ✓' : 'Connect Apple Music'}</button><button className="yt-open" onClick={() => { window.open('https://music.youtube.com/', '_blank', 'noopener,noreferrer'); setPlaybackError('YouTube Music opened. This does not link your account to Whisper; Google does not provide a public YouTube Music account-connection API for third-party full-track playback.') }}>Connect YouTube Music ↗</button><div className="search"><Search size={18}/><input placeholder="Search songs, artists..." value={query} onChange={e => setQuery(e.target.value)}/></div></header>
 <section className="youtube-link-box"><div><b>Play a full song</b><span>Paste a YouTube or YouTube Music video link.</span></div><div className="youtube-link-entry"><input value={youtubeUrl} onChange={e => { setYoutubeUrl(e.target.value); setYoutubeLinkError('') }} placeholder="Paste YouTube video link here"/><button onClick={playYouTubeLink}>Play video</button></div>{youtubeLinkError && <small>{youtubeLinkError}</small>}</section>
       <section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">TUNE INTO YOU</div><h2>What's your mood?</h2></div></div><div className="moods">{moods.map(m => <button key={m} className={mood === m ? 'mood selected' : 'mood'} onClick={() => setMood(m)}>{m === 'Chill' ? '🌊' : m === 'Happy' ? '☀️' : m === 'Sad' ? '🌧️' : m === 'Focus' ? '🎧' : '✦'} {m}</button>)}</div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? 'AUDIUS MUSIC SEARCH' : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={t.cover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!!t.previewUnavailable} title={t.youtubeVideoId ? "Play YouTube video" : t.previewUnavailable ? "Preview unavailable" : "Play preview"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><div className="track-actions"><button className="yt-open" onClick={() => choose(t)}>{t.youtubeVideoId ? 'Play in WHISPER' : t.appleMusicId ? 'Play full track' : 'Play in WHISPER'}</button><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
+      </>}
     </main>
     {showNowPlaying && <div className="now-playing-overlay">
       <div className="now-playing-top"><button onClick={() => setShowNowPlaying(false)} aria-label="Close player">⌄</button><span>NOW PLAYING</span><span>WHISPER</span></div>
       <div className="now-playing-content">
-        {current.audiusTrackId ? <div className="audius-player-art"><img className="now-playing-art" src={current.cover} alt={current.title + ' cover artwork'}/></div> : current.youtubeVideoId ? <div className="youtube-embed"><iframe src={'https://www.youtube.com/embed/' + encodeURIComponent(current.youtubeVideoId) + '?playsinline=1&rel=0'} title={current.title + ' on YouTube'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <img className="now-playing-art" src={current.cover} alt={current.title + ' cover artwork'}/>}
+        {current.videoUrl ? <video className="now-playing-art" src={current.videoUrl} controls autoPlay/> : current.audiusTrackId ? <div className="audius-player-art"><img className="now-playing-art" src={current.cover} alt={current.title + ' cover artwork'}/></div> : current.youtubeVideoId ? <div className="youtube-embed"><iframe src={'https://www.youtube.com/embed/' + encodeURIComponent(current.youtubeVideoId) + '?playsinline=1&rel=0'} title={current.title + ' on YouTube'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <img className="now-playing-art" src={current.cover} alt={current.title + ' cover artwork'}/>}
         <div className="now-playing-meta"><div><div className="eyebrow">PLAYING FROM WHISPER</div><h2>{current.title}</h2><p>{current.artist}</p></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)} aria-label="Like song"><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div>
         {!current.youtubeVideoId && <div className="now-playing-tags"><span>{current.genre || 'Music'}</span><span>{current.mood || 'Preview'}</span></div>}
         {!current.youtubeVideoId && <div className="now-playing-progress"><div className={playing ? 'wave-timebar is-playing' : 'wave-timebar'} style={{ '--played': ((progress / (current.appleMusicId && musicKit ? (musicKit.player?.currentPlaybackDuration || 1) : (audio.current?.duration || 1))) * 100) + '%' }} aria-hidden="true">{Array.from({length:72}, (_,i) => <i key={i} style={{ '--bar-height': (12 + Math.abs(Math.sin(i * 1.73) * Math.cos(i * .31)) * 75) + '%', '--bar-delay': (i % 13 * -0.09) + 's' }}/>)}</div><input aria-label="Track position" type="range" min="0" max={current.appleMusicId && musicKit ? (musicKit.player?.currentPlaybackDuration || 100) : (audio.current?.duration || 100)} value={progress} onChange={e => { const time = Number(e.target.value); if (current.appleMusicId && musicKit) musicKit.seekToTime(time); else if (audio.current) audio.current.currentTime = time; setProgress(time) }}/><div><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><span>{(current.appleMusicId && musicKit ? musicKit.player?.currentPlaybackDuration : audio.current?.duration) ? Math.floor((current.appleMusicId && musicKit ? musicKit.player.currentPlaybackDuration : audio.current.duration) / 60)+':'+String(Math.floor((current.appleMusicId && musicKit ? musicKit.player.currentPlaybackDuration : audio.current.duration) % 60)).padStart(2,'0') : '—:—'}</span></div></div>}
         {playbackError && <div className="playback-error">{playbackError}</div>}
-        {!current.youtubeVideoId && <div className="now-playing-controls"><button onClick={prev} aria-label="Previous song"><SkipBack/></button><button className="big-play" onClick={togglePlayback} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next} aria-label="Next song"><SkipForward/></button></div>}
-        {current.youtubeVideoId ? <div className="youtube-credit">Playback provided by YouTube · <a href={'https://music.youtube.com/search?q=' + encodeURIComponent(current.title + ' ' + current.artist)} target="_blank" rel="noreferrer">Find on YouTube Music ↗</a></div> : <div className="now-playing-note">{current.audiusTrackId ? 'Full track streaming provided by Audius · Open music catalogue' : current.appleMusicId ? 'Apple Music full-track playback' : 'Choose an available Audius track to play music inside Whisper'}</div>}
+        {!current.youtubeVideoId && !current.videoUrl && <div className="now-playing-controls"><button onClick={prev} aria-label="Previous song"><SkipBack/></button><button className="big-play" onClick={togglePlayback} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next} aria-label="Next song"><SkipForward/></button></div>}
+        {current.videoUrl ? <div className="youtube-credit">Local video upload · available on this device only</div> : current.youtubeVideoId ? <div className="youtube-credit">Playback provided by YouTube · <a href={'https://music.youtube.com/search?q=' + encodeURIComponent(current.title + ' ' + current.artist)} target="_blank" rel="noreferrer">Find on YouTube Music ↗</a></div> : <div className="now-playing-note">{current.audiusTrackId ? 'Full track streaming provided by Audius · Open music catalogue' : current.appleMusicId ? 'Apple Music full-track playback' : 'Choose an available Audius track to play music inside Whisper'}</div>}
       </div>
     </div>}
     <button className="flow-fab" onClick={() => setFlowOpen(v => !v)} aria-label="Open Flow AI"><Sparkles size={19}/><span>Ask Flow</span></button>
