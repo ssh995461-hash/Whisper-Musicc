@@ -84,3 +84,10 @@ WHISPER includes a chat panel called **Flow**. It can answer general questions a
 The OpenAI API is a separate service from a ChatGPT subscription and may incur usage charges. Get a parent or guardian's permission before creating or using an API account if you are under 18, and set a low usage budget. Flow's responses can be inaccurate; verify important information.
 
 For local development, use Vercel's local development command so the `/api/flow` serverless function is available; plain `vite` alone only serves the frontend.
+
+
+## CREATE upload studio (current stage)
+
+The Create tab lets a listener enter a title and creator name, choose an audio or video file, preview it, confirm they have the right to share it, and add it to the current browser session's local catalogue. Local audio can play in the app; local video can be previewed in the player. A local upload can appear in search on the same device while this page remains open.
+
+**Community-wide publishing is not enabled yet.** The current implementation does not upload files to a server or share them with other listeners. Before enabling public sharing, Whisper needs authenticated user accounts, durable object storage, a database for track metadata, file-size/type limits, abuse reporting and copyright takedown/moderation. Only content the uploader owns or is authorized to distribute should be approved for public playback.
