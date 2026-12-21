@@ -283,3 +283,7 @@ header p{color:#e4bac9}.hero{background:linear-gradient(110deg,#57172e,#321321 6
 .welcome-privacy{margin:0;color:#bd91a4;font-size:10px;line-height:1.6}
 .welcome-continue{display:flex;justify-content:space-between;align-items:center;border:0;border-radius:13px;padding:15px 18px;background:linear-gradient(135deg,#ff315f,#ff9acb);color:#260812;font-weight:900;cursor:pointer}.welcome-continue span{font-size:20px}
 @media(prefers-reduced-motion:no-preference){.welcome-card{animation:introRise .5s ease both}}
+
+.privacy-link{color:#ffc0d8;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;padding:9px 12px;border:1px solid #ff9fc344;border-radius:20px}
+.privacy-link:hover{background:#ff9fc31a}
+@media(max-width:620px){.privacy-link{align-self:flex-end;margin-top:-8px}}
