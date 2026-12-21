@@ -268,3 +268,18 @@ header p{color:#e4bac9}.hero{background:linear-gradient(110deg,#57172e,#321321 6
   0%{filter:brightness(1);box-shadow:0 0 4px #ff315f,0 0 8px #ff4fa3,0 0 12px #fff36a66}
   100%{filter:brightness(1.65);box-shadow:0 0 8px #ff315f,0 0 18px #ff4fa3,0 0 26px #fff36a}
 }
+
+
+/* Privacy-first first-run welcome screen */
+.welcome-screen{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;overflow-y:auto;padding:22px;background:radial-gradient(ellipse at 50% 20%,#42172a 0%,#180b12 52%,#0b0609 100%);color:#fff5f8}
+.welcome-card{width:min(510px,100%);padding:clamp(22px,5vw,38px);border:1px solid #71304b;border-radius:24px;background:linear-gradient(145deg,#351321ed,#160a12f5);box-shadow:0 24px 90px #0009;display:flex;flex-direction:column;gap:15px}
+.welcome-mark{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,#ff315f,#ff9acb);color:#260812;box-shadow:0 0 28px #ff315f55}
+.welcome-kicker{margin:7px 0 -12px;color:#ff9cbb;font-size:10px;font-weight:800;letter-spacing:3px}
+.welcome-card h1{margin:0;font:900 clamp(38px,9vw,54px) Manrope;letter-spacing:-2px}.welcome-card h1 span{color:#ff719d}
+.welcome-copy{margin:0;color:#e7c4d1;font-size:14px;line-height:1.65}
+.welcome-choice{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #71304b;border-radius:13px;background:#210e19;cursor:pointer}
+.welcome-choice input{width:18px;height:18px;margin:2px 0 0;accent-color:#ff4776;flex:none}
+.welcome-choice span{display:grid;gap:5px}.welcome-choice b{font-size:13px;color:#fff1f6}.welcome-choice small{font-size:11px;line-height:1.55;color:#d6aabd}
+.welcome-privacy{margin:0;color:#bd91a4;font-size:10px;line-height:1.6}
+.welcome-continue{display:flex;justify-content:space-between;align-items:center;border:0;border-radius:13px;padding:15px 18px;background:linear-gradient(135deg,#ff315f,#ff9acb);color:#260812;font-weight:900;cursor:pointer}.welcome-continue span{font-size:20px}
+@media(prefers-reduced-motion:no-preference){.welcome-card{animation:introRise .5s ease both}}
