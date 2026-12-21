@@ -109,10 +109,10 @@ header p{color:#b7c0b8}
 .timeline input,.now-playing-progress input{accent-color:var(--music-accent)}
 .wave-timebar{height:94px;display:flex;align-items:center;justify-content:space-between;gap:3px;position:relative;overflow:hidden;margin:5px 0 0;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
 .wave-timebar:before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#ffffff26}
-.wave-timebar i{display:block;position:relative;z-index:1;flex:1;max-width:5px;height:var(--bar-height);min-height:5px;border-radius:8px;background:#64708055;transition:background .5s;transform-origin:center;animation:waveIdle 2.1s ease-in-out infinite alternate;animation-delay:var(--bar-delay)}
+.wave-timebar i{display:block;position:relative;z-index:1;flex:1;max-width:5px;height:var(--bar-height);min-height:5px;border-radius:8px;background:#64708055;transition:background .5s;transform-origin:center;animation:none}
 .wave-timebar i:nth-child(3n){background:color-mix(in srgb,var(--music-accent) 58%,#263044)}
 .wave-timebar i:nth-child(4n){background:color-mix(in srgb,var(--music-accent-2) 52%,#263044)}
-.wave-timebar.is-playing i{animation-name:wavePulse}
+.wave-timebar.is-playing i{animation:wavePulse 1.4s ease-in-out infinite alternate;animation-delay:var(--bar-delay)}
 .wave-timebar.is-playing i:nth-child(-n+36){background:linear-gradient(180deg,var(--music-accent-2),var(--music-accent))}
 .wave-timebar.is-playing:after{content:"";position:absolute;z-index:2;left:var(--played);top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 14px 4px var(--music-accent);transition:left .25s linear}
 .now-playing-progress input{position:relative;width:100%;height:14px;margin-top:-4px;opacity:.85;cursor:pointer}
@@ -287,3 +287,12 @@ header p{color:#e4bac9}.hero{background:linear-gradient(110deg,#57172e,#321321 6
 .privacy-link{color:#ffc0d8;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;padding:9px 12px;border:1px solid #ff9fc344;border-radius:20px}
 .privacy-link:hover{background:#ff9fc31a}
 @media(max-width:620px){.privacy-link{align-self:flex-end;margin-top:-8px}}
+
+
+/* Performance: keep motion inexpensive on mobile devices. */
+.track,.primary,.youtube-link-entry button{transition:background-color .15s ease,color .15s ease;}
+.track:hover{transform:none;}
+.intro-glow{filter:blur(55px);}
+.player{backdrop-filter:none;}
+@media (max-width:700px){.wave-timebar{height:64px;gap:2px}.intro-glow{filter:blur(35px)}.track:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.wave-timebar i{animation:none!important}}
