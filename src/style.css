@@ -249,3 +249,22 @@ header p{color:#e4bac9}.hero{background:linear-gradient(110deg,#57172e,#321321 6
 .track{background:#1c1017}.player{background:#10070cf7}.mood-lighting-toggle{align-self:flex-start;order:0}
 }
 @media(prefers-reduced-motion:reduce){.app.mood-lighting-on .main,.app.mood-lighting-on .hero,.app.mood-lighting-on .now-playing-overlay,.app.mood-lighting-on .wave-timebar.is-playing i{animation:none!important}}
+
+
+/* Neon spectrum for the moving music timebar */
+.wave-timebar i,
+.app.mood-lighting-on .wave-timebar i{
+  background:linear-gradient(180deg,#fff36a 0%,#ff4fa3 48%,#ff254f 100%) !important;
+  box-shadow:0 0 5px #ff315f,0 0 10px #ff4fa3,0 0 16px #fff36a88;
+  transition:filter .2s ease,box-shadow .2s ease;
+}
+.wave-timebar.is-playing i,
+.app.mood-lighting-on .wave-timebar.is-playing i{
+  animation:wavePulse 1.05s ease-in-out infinite,movingNeonGlow 1.35s ease-in-out infinite alternate !important;
+}
+.wave-timebar.is-playing i:nth-child(3n){animation-delay:0s,-.35s!important}
+.wave-timebar.is-playing i:nth-child(4n){animation-delay:0s,-.7s!important}
+@keyframes movingNeonGlow{
+  0%{filter:brightness(1);box-shadow:0 0 4px #ff315f,0 0 8px #ff4fa3,0 0 12px #fff36a66}
+  100%{filter:brightness(1.65);box-shadow:0 0 8px #ff315f,0 0 18px #ff4fa3,0 0 26px #fff36a}
+}
