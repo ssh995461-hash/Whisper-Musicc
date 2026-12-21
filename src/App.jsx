@@ -54,7 +54,7 @@ export default function App() {
   const appleMusicToken = import.meta.env.VITE_APPLE_MUSIC_DEVELOPER_TOKEN || ''
   const audio = useRef(null)
   useEffect(() => {
-    const timer = window.setTimeout(() => setShowIntro(false), 3000)
+    const timer = window.setTimeout(() => setShowIntro(false), 5000)
     return () => window.clearTimeout(timer)
   }, [])
   useEffect(() => {
