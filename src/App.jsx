@@ -157,7 +157,7 @@ export default function App() {
             cover: item.attributes?.artwork?.url?.replace('{w}', '600').replace('{h}', '600') || safeCover,
             audio: '', previewUnavailable: false
           })))
-        } else if (audiusApiKey || !youtubeApiKey) {
+        } else if (audiusApiKey) {
           const headers = audiusApiKey ? { 'x-api-key': audiusApiKey } : {}
           const response = await fetch('https://api.audius.co/v1/tracks/search?query=' + encodeURIComponent(term) + '&limit=30', { signal: controller.signal, headers })
           const payload = await response.json()
@@ -172,7 +172,7 @@ export default function App() {
             audio: 'https://api.audius.co/v1/tracks/' + encodeURIComponent(item.id) + '/stream?app_name=WhisperMusic',
             duration: item.duration || 0, permalink: item.permalink || ''
           })))
-        }
+        } else {
           const response = await fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(term) + '&entity=song&limit=30', { signal: controller.signal })
           if (!response.ok) throw new Error('Search unavailable')
           const data = await response.json()
