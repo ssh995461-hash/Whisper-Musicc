@@ -144,3 +144,18 @@ header p{color:#b7c0b8}
 @keyframes introProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes introDrift{from{transform:translate3d(0,0,0) scale(.85)}to{transform:translate3d(45px,-25px,0) scale(1.15)}}
 @media(prefers-reduced-motion:reduce){.intro-screen,.intro-content,.intro-logo,.intro-eq i,.intro-loading i,.intro-glow{animation:none}.intro-screen{animation:introFadeOut .1s ease 3s forwards}}
+
+
+/* FLOW AI chat assistant */
+.flow-fab{position:fixed;right:22px;bottom:112px;z-index:12;display:flex;align-items:center;gap:9px;border:0;border-radius:28px;padding:13px 18px;background:linear-gradient(135deg,#1ed760,#9bf5b9);color:#061108;font-weight:800;box-shadow:0 8px 32px #1ed76044;cursor:pointer}
+.flow-fab span{font-size:12px}
+.flow-panel{position:fixed;right:22px;bottom:174px;z-index:30;width:min(390px,calc(100vw - 28px));height:min(570px,calc(100dvh - 205px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #34483a;border-radius:20px;background:#101612;box-shadow:0 20px 80px #000b;color:#f5fff7}
+.flow-header{display:flex;align-items:center;gap:11px;padding:15px 16px;background:linear-gradient(110deg,#183a25,#111b14);border-bottom:1px solid #ffffff14}
+.flow-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:#1ed760;color:#07130a}
+.flow-header>div:nth-child(2){display:grid;gap:3px;flex:1}.flow-header b{font:800 14px Manrope;letter-spacing:1.4px}.flow-header span{font-size:9px;letter-spacing:1.2px;color:#9db5a3}
+.flow-header>button{border:0;background:#ffffff12;color:#fff;border-radius:50%;width:30px;height:30px;font-size:22px;cursor:pointer}
+.flow-suggestions{display:flex;gap:7px;padding:11px 12px;overflow-x:auto;border-bottom:1px solid #ffffff0d}.flow-suggestions button{flex:none;border:1px solid #31513a;background:#17251b;color:#c8f8d4;border-radius:18px;padding:7px 10px;font-size:10px;cursor:pointer}
+.flow-messages{flex:1;overflow-y:auto;padding:15px 12px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.flow-message{display:flex;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.55}.flow-message span{padding:10px 12px;border-radius:14px;background:#1a241d;color:#e5f0e7}.flow-message.user{align-self:flex-end}.flow-message.user span{background:#1ed760;color:#07130a;border-bottom-right-radius:4px}.flow-message.assistant{align-self:flex-start}.flow-message.assistant span{border-bottom-left-radius:4px}.flow-typing{color:#9ab6a0!important;font-style:italic}
+.flow-compose{display:flex;gap:8px;padding:12px;border-top:1px solid #ffffff12;background:#0b100d}.flow-compose input{min-width:0;flex:1;border:1px solid #304235;border-radius:22px;padding:11px 14px;background:#151e18;color:#fff;outline:none;font-size:12px}.flow-compose input:focus{border-color:#1ed760}.flow-compose button{width:40px;height:40px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:#1ed760;color:#07130a;cursor:pointer}.flow-compose button:disabled{opacity:.4;cursor:default}.flow-disclaimer{text-align:center;padding:0 8px 9px;color:#738478;font-size:9px;background:#0b100d}
+@media(max-width:620px){.flow-fab{right:14px;bottom:150px;padding:11px 14px}.flow-panel{right:8px;bottom:210px;width:calc(100vw - 16px);height:min(560px,calc(100dvh - 235px))}}
