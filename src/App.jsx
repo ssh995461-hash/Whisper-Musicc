@@ -48,6 +48,8 @@ export default function App() {
   const [flowBusy, setFlowBusy] = useState(false)
   const [flowMessages, setFlowMessages] = useState([{ role: 'assistant', content: 'Hey! I’m Flow, your WHISPER AI. Ask me anything or tell me your mood and I’ll suggest music. ✨' }])
   const audio = useRef(null)
+  const youtubeMount = useRef(null)
+  const youtubePlayer = useRef(null)
   const lastProgressUpdate = useRef(0)
   useEffect(() => {
     const timer = window.setTimeout(() => setShowIntro(false), 5000)
@@ -79,6 +81,45 @@ export default function App() {
   useEffect(() => localStorage.setItem('whisper-mood-lighting', JSON.stringify(moodLighting)), [moodLighting])
   useEffect(() => localStorage.setItem('whisper-liked', JSON.stringify(liked)), [liked])
   useEffect(() => localStorage.setItem('whisper-playlists', JSON.stringify(playlists)), [playlists])
+  useEffect(() => {
+    if (!showNowPlaying || !current.youtubeVideoId || !youtubeMount.current) {
+      if (youtubePlayer.current) { try { youtubePlayer.current.destroy() } catch {} youtubePlayer.current = null }
+      return
+    }
+    let cancelled = false
+    const createPlayer = () => {
+      if (cancelled || !youtubeMount.current || !window.YT?.Player) return
+      if (youtubePlayer.current) { try { youtubePlayer.current.destroy() } catch {} youtubePlayer.current = null }
+      youtubePlayer.current = new window.YT.Player(youtubeMount.current, {
+        width: '100%', height: '100%', videoId: current.youtubeVideoId,
+        playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, enablejsapi: 1 },
+        events: {
+          onReady: event => { if (!cancelled) { setPlaybackError(''); event.target.playVideo() } },
+          onStateChange: event => {
+            if (cancelled) return
+            if (event.data === window.YT.PlayerState.PLAYING) { setPlaying(true); setPlaybackError('') }
+            if (event.data === window.YT.PlayerState.PAUSED || event.data === window.YT.PlayerState.ENDED) setPlaying(false)
+            if (event.data === window.YT.PlayerState.ENDED) next()
+          },
+          onError: event => {
+            if (!cancelled) {
+              setPlaying(false)
+              const messages = { 2: 'This YouTube video link is invalid.', 5: 'This video cannot be played in the embedded player.', 100: 'This video is unavailable or private.', 101: 'The video owner does not allow playback inside other apps.', 150: 'The video owner does not allow playback inside other apps.' }
+              setPlaybackError(messages[event.data] || 'YouTube could not play this video. Try another result.')
+            }
+          }
+        }
+      })
+    }
+    const loadApi = () => {
+      if (window.YT?.Player) { window.YT.ready(createPlayer); return }
+      let script = document.getElementById('whisper-youtube-iframe-api')
+      if (!script) { script = document.createElement('script'); script.id = 'whisper-youtube-iframe-api'; script.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(script) }
+      script.addEventListener('load', () => window.YT?.ready(createPlayer), { once: true })
+    }
+    loadApi()
+    return () => { cancelled = true; if (youtubePlayer.current) { try { youtubePlayer.current.destroy() } catch {} youtubePlayer.current = null } }
+  }, [current.youtubeVideoId, showNowPlaying])
   // Playback starts directly from user click handlers to respect browser audio permissions.
   const visible = useMemo(() => {
     if (query.trim()) return [...createdUploads.filter(t => (t.title + ' ' + t.artist).toLowerCase().includes(query.trim().toLowerCase())), ...searchTracks].filter(t => mood === 'All' || t.mood === mood)
@@ -120,7 +161,7 @@ export default function App() {
     setPlaybackError('No playable YouTube video ID was returned for this result.');
   };
   const togglePlayback = async () => {
-    if (current.youtubeVideoId) { setPlaybackError('Use the controls in the embedded YouTube player.'); return; }
+    if (current.youtubeVideoId) { const player = youtubePlayer.current; if (!player) { setPlaybackError('YouTube player is still loading.'); return; } try { const state = player.getPlayerState(); if (state === window.YT.PlayerState.PLAYING) player.pauseVideo(); else player.playVideo(); setPlaybackError(''); } catch { setPlaybackError('YouTube player is not ready yet.'); } return; }
     const el = audio.current; if (!el || !el.src) { setPlaybackError('Choose a YouTube Music result or local audio upload.'); return; }
     if (el.paused) { try { await el.play(); setPlaying(true); setPlaybackError(''); } catch { setPlaying(false); setPlaybackError('Audio could not start.'); } } else { el.pause(); setPlaying(false); }
   };
@@ -244,12 +285,12 @@ export default function App() {
     {showNowPlaying && <div className="now-playing-overlay">
       <div className="now-playing-top"><button onClick={() => setShowNowPlaying(false)} aria-label="Close player">⌄</button><span>NOW PLAYING</span><span>WHISPER</span></div>
       <div className="now-playing-content">
-        {current.videoUrl ? <video className="now-playing-art" src={current.videoUrl} controls autoPlay/> : current.youtubeVideoId ? <div className="youtube-embed"><iframe src={'https://www.youtube.com/embed/' + encodeURIComponent(current.youtubeVideoId) + '?autoplay=1&controls=1&playsinline=1&rel=0'} title={current.title + ' on YouTube'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <img className="now-playing-art" src={safeCover} alt={current.title + ' cover artwork'}/>}
+        {current.videoUrl ? <video className="now-playing-art" src={current.videoUrl} controls autoPlay/> : current.youtubeVideoId ? <div className="youtube-embed"><div ref={youtubeMount} className="youtube-player-mount" title={current.title + ' on YouTube'} /></div> : <img className="now-playing-art" src={safeCover} alt={current.title + ' cover artwork'}/>}
         <div className="now-playing-meta"><div><div className="eyebrow">PLAYING FROM WHISPER</div><h2>{current.title}</h2><p>{current.artist}</p></div><button className={liked.includes(current.id) ? 'like liked' : 'like'} onClick={() => toggleLike(current.id)} aria-label="Like song"><Heart fill={liked.includes(current.id) ? 'currentColor' : 'none'}/></button></div>
         {!current.youtubeVideoId && <div className="now-playing-tags"><span>{current.genre || 'Music'}</span><span>{current.mood || 'Preview'}</span></div>}
         {!current.youtubeVideoId && <div className="now-playing-progress"><div className={playing ? 'wave-timebar is-playing' : 'wave-timebar'} style={{ '--played': ((progress / ((audio.current?.duration || 1))) * 100) + '%' }} aria-hidden="true">{Array.from({length:32}, (_,i) => <i key={i} style={{ '--bar-height': (12 + Math.abs(Math.sin(i * 1.73) * Math.cos(i * .31)) * 75) + '%', '--bar-delay': (i % 13 * -0.09) + 's' }}/>)}</div><input aria-label="Track position" type="range" min="0" max={(audio.current?.duration || 100)} value={progress} onChange={e => { const time = Number(e.target.value); if (audio.current) audio.current.currentTime = time; setProgress(time) }}/><div><span>{Math.floor(progress / 60)}:{String(Math.floor(progress % 60)).padStart(2,'0')}</span><span>{audio.current?.duration ? Math.floor(audio.current.duration / 60)+':'+String(Math.floor(audio.current.duration % 60)).padStart(2,'0') : '—:—'}</span></div></div>}
         {playbackError && <div className="playback-error">{playbackError}</div>}
-        {!current.youtubeVideoId && !current.videoUrl && <div className="now-playing-controls"><button onClick={prev} aria-label="Previous song"><SkipBack/></button><button className="big-play" onClick={togglePlayback} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next} aria-label="Next song"><SkipForward/></button></div>}
+        {!current.videoUrl && <div className="now-playing-controls"><button onClick={prev} aria-label="Previous song"><SkipBack/></button><button className="big-play" onClick={togglePlayback} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={next} aria-label="Next song"><SkipForward/></button></div>}
         {current.videoUrl ? <div className="youtube-credit">Local video upload · available on this device only</div> : current.youtubeVideoId ? <div className="youtube-credit">Playback provided by YouTube · <a href={'https://music.youtube.com/search?q=' + encodeURIComponent(current.title + ' ' + current.artist)} target="_blank" rel="noreferrer">Find on YouTube Music ↗</a></div> : <div className="now-playing-note">YouTube Music catalogue · official embedded playback inside Whisper</div>}
       </div>
     </div>}
