@@ -25,7 +25,7 @@ export default function App() {
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [youtubeLinkError, setYoutubeLinkError] = useState('')
   const [searchTracks, setSearchTracks] = useState([])
-  const [audiusTrending, setAudiusTrending] = useState([])
+  const [youtubeTrending, setYoutubeTrending] = useState([])
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState('')
   const [mood, setMood] = useState('All')
@@ -52,161 +52,42 @@ export default function App() {
   const [appleMusicAuthorized, setAppleMusicAuthorized] = useState(false)
   const [appleMusicError, setAppleMusicError] = useState('')
   const youtubeApiKey = import.meta.env.VITE_YOUTUBE_API_KEY || ''
-  const audiusApiKey = import.meta.env.VITE_AUDIUS_API_KEY || ''
-  const appleMusicToken = import.meta.env.VITE_APPLE_MUSIC_DEVELOPER_TOKEN || ''
   const audio = useRef(null)
   const lastProgressUpdate = useRef(0)
   useEffect(() => {
     const timer = window.setTimeout(() => setShowIntro(false), 5000)
     return () => window.clearTimeout(timer)
   }, [])
-  useEffect(() => {
-    if (!appleMusicToken) {
-      setAppleMusicError('Apple Music needs a developer token. Configure VITE_APPLE_MUSIC_DEVELOPER_TOKEN in StackBlitz.')
-      return
-    }
-    let cancelled = false
-    const initialize = async () => {
-      try {
-        if (!window.MusicKit) {
-          await new Promise((resolve, reject) => {
-            const script = document.createElement('script')
-            script.src = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js'
-            script.async = true
-            script.onload = resolve
-            script.onerror = reject
-            document.head.appendChild(script)
-          })
-        }
-        await window.MusicKit.configure({
-          developerToken: appleMusicToken,
-          app: { name: 'Whisper Music', build: '1.0.0' },
-          storefrontId: 'in'
-        })
-        if (cancelled) return
-        const instance = window.MusicKit.getInstance()
-        setMusicKit(instance)
-        setAppleMusicReady(true)
-        setAppleMusicAuthorized(!!instance.isAuthorized)
-        setAppleMusicError('')
-      } catch {
-        if (!cancelled) setAppleMusicError('Apple Music could not initialize. Check the developer token.')
-      }
-    }
-    initialize()
-    return () => { cancelled = true }
-  }, [appleMusicToken])
+  const catalogueBase = (import.meta.env.VITE_YTMUSIC_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\/$/, '');
+  const mapYouTubeTrack = item => ({ id: 'youtube-' + (item.videoId || item.id || item.browseId), youtubeVideoId: item.videoId || '', title: item.title || 'Unknown song', artist: item.artist || item.author || 'Unknown artist', album: item.album || '', mood: 'All', genre: 'YouTube Music', cover: item.artworkUrl || item.thumbnails?.at?.(-1)?.url || safeCover, audio: '', duration: item.duration || '' });
   useEffect(() => {
     let cancelled = false;
-    const loadTrending = async () => {
-      try {
-        const headers = audiusApiKey ? { 'x-api-key': audiusApiKey } : {};
-        const response = await fetch('https://api.audius.co/v1/tracks/trending?limit=12', { headers });
-        const payload = await response.json();
-        if (!response.ok) throw new Error('Audius trending unavailable');
-        if (cancelled) return;
-        setAudiusTrending((payload?.data || []).map(item => ({
-          id: 'audius-' + item.id, audiusTrackId: item.id,
-          title: item.title || 'Untitled track',
-          artist: item.user?.name || item.user?.handle || 'Audius creator',
-          mood: 'All', genre: item.genre || 'Music',
-          cover: safeCover,
-          audio: 'https://api.audius.co/v1/tracks/' + encodeURIComponent(item.id) + '/stream?app_name=WhisperMusic',
-          duration: item.duration || 0, permalink: item.permalink || ''
-        })));
-      } catch { if (!cancelled) setAudiusTrending([]); }
-    };
-    loadTrending();
+    fetch(catalogueBase + '/api/search?q=trending%20music&filter=songs&limit=30').then(r => { if (!r.ok) throw new Error('Catalogue unavailable'); return r.json(); }).then(data => { if (!cancelled) setYoutubeTrending((data.results || []).filter(x => x.videoId).map(mapYouTubeTrack)); }).catch(() => { if (!cancelled) setYoutubeTrending([]); });
     return () => { cancelled = true; };
-  }, [audiusApiKey]);
+  }, [catalogueBase]);
   useEffect(() => {
-    const term = query.trim()
-    if (!term) { setSearchTracks([]); setSearchError(''); setSearching(false); return }
-    const controller = new AbortController()
+    const term = query.trim();
+    if (!term) { setSearchTracks([]); setSearchError(''); setSearching(false); return; }
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setSearching(true)
-      setSearchError('')
+      setSearching(true); setSearchError('');
       try {
-        if (true) {
-          const headers = audiusApiKey ? { 'x-api-key': audiusApiKey } : {};
-          const response = await fetch('https://api.audius.co/v1/tracks/search?query=' + encodeURIComponent(term) + '&limit=30', { signal: controller.signal, headers });
-          const payload = await response.json();
-          if (!response.ok) throw new Error(payload?.message || 'Audius search unavailable');
-          if (controller.signal.aborted) return;
-          const items = payload?.data || [];
-          setSearchTracks(items.map(item => ({
-            id: 'audius-' + item.id, audiusTrackId: item.id,
-            title: item.title || 'Untitled track', artist: item.user?.name || item.user?.handle || 'Audius creator',
-            mood: 'All', genre: item.genre || 'Music',
-            cover: safeCover,
-            audio: 'https://api.audius.co/v1/tracks/' + encodeURIComponent(item.id) + '/stream?app_name=WhisperMusic',
-            duration: item.duration || 0, permalink: item.permalink || ''
-          })));
-        } else if (musicKit) {
-          const result = await musicKit.api.search({ term, types: ['songs'], limit: 30 })
-          if (controller.signal.aborted) return
-          const songs = result?.songs?.data || result?.data?.results?.songs?.data || []
-          setSearchTracks(songs.map(item => ({
-            id: 'apple-' + item.id, appleMusicId: item.id,
-            title: item.attributes?.name || 'Unknown track',
-            artist: item.attributes?.artistName || 'Unknown artist',
-            mood: 'All', genre: item.attributes?.genreNames?.[0] || 'Music',
-            cover: safeCover,
-            audio: '', previewUnavailable: false
-          })))
-        } else if (youtubeApiKey) {
-          const params = new URLSearchParams({
-            part: 'snippet', q: term + ' official music video', type: 'video',
-            videoCategoryId: '10', maxResults: '20', key: youtubeApiKey
-          })
-          const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + params.toString(), { signal: controller.signal })
-          const data = await response.json()
-          if (!response.ok) throw new Error(data.error?.message || 'YouTube search unavailable')
-          if (controller.signal.aborted) return
-          setSearchTracks((data.items || []).filter(item => item.id?.videoId).map(item => ({
-            id: 'youtube-' + item.id.videoId, youtubeVideoId: item.id.videoId,
-            title: item.snippet?.title || 'YouTube video',
-            artist: item.snippet?.channelTitle || 'YouTube creator',
-            mood: 'All', genre: 'YouTube Music video',
-            cover: safeCover,
-            audio: ''
-          })))
-        } else {
-          const response = await fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(term) + '&entity=song&limit=30', { signal: controller.signal })
-          if (!response.ok) throw new Error('Search unavailable')
-          const data = await response.json()
-          setSearchTracks((data.results || []).map((item, index) => ({
-            id: 'itunes-' + (item.trackId || index), title: item.trackName || 'Unknown track',
-            artist: item.artistName || 'Unknown artist', mood: 'All',
-            genre: item.primaryGenreName || 'Music',
-            cover: safeCover,
-            audio: item.previewUrl || '', previewUnavailable: !item.previewUrl
-          })))
-        }
-      } catch (error) {
-        if (error.name !== 'AbortError' && !controller.signal.aborted) {
-          setSearchTracks([])
-          setSearchError(isConnectionError(error) ? offlineMessage : 'Audius search failed. Please try again.')
-        }
-      } finally { if (!controller.signal.aborted) setSearching(false) }
-    }, 700)
-    return () => { clearTimeout(timer); controller.abort() }
-  }, [query, musicKit, youtubeApiKey, audiusApiKey])
-  useEffect(() => {
-    if (!musicKit || !playing || !current.appleMusicId) return
-    const timer = setInterval(() => {
-      const time = musicKit.player?.currentPlaybackTime
-      if (Number.isFinite(time)) setProgress(time)
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [musicKit, playing, current.appleMusicId])
+        const response = await fetch(catalogueBase + '/api/search?q=' + encodeURIComponent(term) + '&filter=songs&limit=30', { signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'YouTube Music search failed');
+        if (!controller.signal.aborted) setSearchTracks((data.results || []).filter(x => x.videoId).map(mapYouTubeTrack));
+      } catch (error) { if (error.name !== 'AbortError' && !controller.signal.aborted) { setSearchTracks([]); setSearchError(error.message || 'YouTube Music catalogue unavailable.'); } }
+      finally { if (!controller.signal.aborted) setSearching(false); }
+    }, 450);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [query, catalogueBase]);
   useEffect(() => localStorage.setItem('whisper-mood-lighting', JSON.stringify(moodLighting)), [moodLighting])
   useEffect(() => localStorage.setItem('whisper-liked', JSON.stringify(liked)), [liked])
   useEffect(() => localStorage.setItem('whisper-playlists', JSON.stringify(playlists)), [playlists])
   // Playback starts directly from user click handlers to respect browser audio permissions.
   const visible = useMemo(() => {
     if (query.trim()) return [...createdUploads.filter(t => (t.title + ' ' + t.artist).toLowerCase().includes(query.trim().toLowerCase())), ...searchTracks].filter(t => mood === 'All' || t.mood === mood)
-    let catalogue = audiusTrending.length ? audiusTrending : tracks;
+    let catalogue = youtubeTrending.length ? audiusTrending : tracks;
     let list = activeList === 'Liked Songs' ? catalogue.filter(t => liked.includes(t.id)) : activeList === 'Home' || activeList === 'Search' ? catalogue : playlists.filter(p => p.name === activeList).flatMap(p => catalogue.filter(t => p.ids.includes(t.id)))
     return list.filter(t => mood === 'All' || t.mood === mood)
   }, [query, searchTracks, mood, liked, playlists, activeList, audiusTrending, createdUploads])
@@ -248,178 +129,16 @@ export default function App() {
     }
   }
   const choose = async t => {
-    setPlaybackError('')
-    if (t.audiusTrackId) {
-      const el = audio.current;
-      setCurrent(t); setProgress(0); setShowNowPlaying(true); setPlaying(false);
-      if (!el) { setPlaybackError('The audio player is not ready. Try again.'); return; }
-      el.pause();
-      delete el.dataset.providerFallbackTried;
-      el.removeAttribute('src');
-      el.load();
-      try {
-        // Audius stream endpoints respond with an audio redirect. Assign the endpoint
-        // directly to the media element so the browser follows the redirect as media,
-        // rather than trying to parse the audio response as JSON via fetch().
-        const streamEndpoint = 'https://api.audius.co/v1/tracks/' + encodeURIComponent(t.audiusTrackId) + '/stream?app_name=WhisperMusic';
-        el.src = streamEndpoint;
-        el.load();
-        await el.play();
-        setPlaying(true);
-        setPlaybackError('');
-      } catch (error) {
-        setPlaying(false);
-        setPlaybackError(error?.name === 'NotAllowedError'
-          ? 'Tap Play once more to allow audio in your browser.'
-          : (isConnectionError(error) ? offlineMessage : (error?.message || 'Audius playback failed.')) + ' Try another public track.');
-      }
-      return;
-    }
-    if (t.youtubeVideoId) {
-      setCurrent(t)
-      setProgress(0)
-      setPlaying(false)
-      setShowNowPlaying(true)
-      return
-    }
-    if (t.appleMusicId && musicKit) {
-      try {
-        if (!appleMusicAuthorized) {
-          setPlaybackError('Connect your Apple Music account first.')
-          return
-        }
-        setCurrent(t)
-        setProgress(0)
-        setShowNowPlaying(true)
-        await musicKit.setQueue({ song: t.appleMusicId })
-        await musicKit.play()
-        setPlaying(true)
-        setPlaybackError('')
-      } catch {
-        setPlaying(false)
-        setPlaybackError('Apple Music could not play this track. Check your active subscription.')
-      }
-      return
-    }
-    if (t.localOnly && t.audio) {
-      const el = audio.current
-      setCurrent(t); setProgress(0); setShowNowPlaying(true); setPlaying(false)
-      if (!el) return
-      el.pause(); el.src = t.audio; el.load()
-      try { await el.play(); setPlaying(true) }
-      catch { setPlaybackError('Your browser could not play this uploaded audio file.') }
-      return
-    }
-    // Keep playback inside Whisper. Without a YouTube video ID or an authorized
-    // full-track provider, do not redirect or play a short catalogue preview.
-    setCurrent(t)
-    setProgress(0)
-    setPlaying(false)
-    setShowNowPlaying(true)
-    setPlaybackError('To play this full song inside Whisper, paste its YouTube video link in the “Play a full song” box. YouTube’s official player will appear here.')
-    return
-
-    let selected = t
-    let needsTapToStart = false
-    if (!selected.audio) {
-      try {
-        const term = encodeURIComponent(selected.title + ' ' + selected.artist)
-        const response = await fetch('https://itunes.apple.com/search?term=' + term + '&entity=song&limit=25')
-        if (!response.ok) throw new Error('Search unavailable')
-        const data = await response.json()
-        const norm = value => (value || '').toLowerCase().replace(/[^a-z0-9]/g, '')
-        const exact = (data.results || []).find(item =>
-          norm(item.trackName) === norm(selected.title) &&
-          norm(item.artistName) === norm(selected.artist) &&
-          item.previewUrl
-        )
-        if (!exact) {
-          setPlaybackError('A playable preview for this exact song is not available in the catalogue.')
-          return
-        }
-        selected = { ...selected, audio: exact.previewUrl }
-        needsTapToStart = true
-      } catch (error) {
-        setPlaybackError(isConnectionError(error) ? offlineMessage : 'Could not find this song preview. Please try again.')
-        return
-      }
-    }
-    setProgress(0)
-    setCurrent(selected)
-    setPlaying(false)
-    const el = audio.current
-    if (!el) return
-    el.pause()
-    el.src = selected.audio
-    el.load()
-    if (needsTapToStart) {
-      setPlaybackError('Preview found. Tap Play to start listening.')
-      return
-    }
-    const attempt = el.play()
-    if (attempt && attempt.then) {
-      attempt.then(() => setPlaying(true)).catch(error => {
-        setPlaying(false)
-        setPlaybackError(error && error.name === 'NotAllowedError'
-          ? 'Tap Play to allow audio in your browser.'
-          : 'Audio could not start. Try another track or check your connection.')
-      })
-    }
-  }
+    setPlaybackError(''); setCurrent(t); setProgress(0); setPlaying(false); setShowNowPlaying(true);
+    if (t.youtubeVideoId) return;
+    if (t.localOnly && t.audio) { const el = audio.current; if (!el) return; el.pause(); el.src = t.audio; el.load(); try { await el.play(); setPlaying(true); } catch { setPlaybackError('Local audio could not play.'); } return; }
+    setPlaybackError('No playable YouTube video ID was returned for this result.');
+  };
   const togglePlayback = async () => {
-    if (current.audiusTrackId) {
-      const el = audio.current;
-      if (!el || !el.src) { setPlaybackError('Select an Audius track first.'); return; }
-      if (el.paused) { try { await el.play(); setPlaying(true); setPlaybackError(''); } catch { setPlaying(false); setPlaybackError('Audius playback failed. Try selecting the track again.'); } }
-      else { el.pause(); setPlaying(false); }
-      return;
-    }
-    if (current.youtubeVideoId) {
-      setShowNowPlaying(true)
-      setPlaybackError('Use the official YouTube player controls to play or pause this video.')
-      return
-    }
-    if (current.appleMusicId && musicKit) {
-      try {
-        if (musicKit.player?.isPlaying) {
-          musicKit.pause()
-          setPlaying(false)
-        } else {
-          if (!appleMusicAuthorized) {
-            setPlaybackError('Connect your Apple Music account first.')
-            return
-          }
-          await musicKit.play()
-          setPlaying(true)
-          setPlaybackError('')
-        }
-      } catch {
-        setPlaying(false)
-        setPlaybackError('Apple Music playback failed. Check your active subscription.')
-      }
-      return
-    }
-    const el = audio.current
-    if (!el || !el.src) {
-      setPlaybackError('Choose a song with an available preview first.')
-      return
-    }
-    if (el.paused) {
-      setPlaybackError('')
-      const attempt = el.play()
-      if (attempt && attempt.then) {
-        attempt.then(() => setPlaying(true)).catch(error => {
-          setPlaying(false)
-          setPlaybackError(error && error.name === 'NotAllowedError'
-            ? 'Tap Play again to allow audio in your browser.'
-            : 'Audio could not start. Check the connection or choose another preview.')
-        })
-      }
-    } else {
-      el.pause()
-      setPlaying(false)
-    }
-  }
+    if (current.youtubeVideoId) { setPlaybackError('Use the controls in the embedded YouTube player.'); return; }
+    const el = audio.current; if (!el || !el.src) { setPlaybackError('Choose a YouTube Music result or local audio upload.'); return; }
+    if (el.paused) { try { await el.play(); setPlaying(true); setPlaybackError(''); } catch { setPlaying(false); setPlaybackError('Audio could not start.'); } } else { el.pause(); setPlaying(false); }
+  };
   const sendToFlow = async (message = flowInput) => {
     const content = message.trim()
     if (!content || flowBusy) return
@@ -534,7 +253,7 @@ export default function App() {
 <section className="youtube-link-box"><div><b>Play a full song</b><span>Paste a YouTube or YouTube Music video link.</span></div><div className="youtube-link-entry"><input value={youtubeUrl} onChange={e => { setYoutubeUrl(e.target.value); setYoutubeLinkError('') }} placeholder="Paste YouTube video link here"/><button onClick={playYouTubeLink}>Play video</button></div>{youtubeLinkError && <small>{youtubeLinkError}</small>}</section>
       <section className="hero"><div className="hero-copy"><span className="pill">✦ MADE FOR YOUR MOMENT</span><h2>Let the music<br/><em>find you.</em></h2><p>A little escape, one song at a time.</p><button className="primary" onClick={() => choose(tracks[1])}><Play size={17} fill="currentColor"/> Play something good</button></div><div className="hero-art"><div className="orb orb1"/><div className="orb orb2"/><div className="vinyl"><div/></div><span className="floating">♫</span></div></section>
       <section className="section"><div className="section-head"><div><div className="eyebrow">TUNE INTO YOU</div><h2>What's your mood?</h2></div></div><div className="moods">{moods.map(m => <button key={m} className={mood === m ? 'mood selected' : 'mood'} onClick={() => setMood(m)}>{m === 'Chill' ? '🌊' : m === 'Happy' ? '☀️' : m === 'Sad' ? '🌧️' : m === 'Focus' ? '🎧' : '✦'} {m}</button>)}</div></section>
-      <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? 'AUDIUS MUSIC SEARCH' : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={safeCover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!!t.previewUnavailable} title={t.youtubeVideoId ? "Play YouTube video" : t.previewUnavailable ? "Preview unavailable" : "Play preview"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><div className="track-actions"><button className="yt-open" onClick={() => choose(t)}>{t.youtubeVideoId ? 'Play in WHISPER' : t.appleMusicId ? 'Play full track' : 'Play in WHISPER'}</button><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
+      <section className="section"><div className="section-head"><div><div className="eyebrow">{query.trim() ? 'YOUTUBE MUSIC SEARCH' : 'PICKED FOR YOU'}</div><h2>{query.trim() ? 'Search results' : activeList === 'Liked Songs' ? 'Your favourites' : 'Made to replay'}</h2></div><span className="muted">{visible.length} tracks</span></div><div className="track-grid">{visible.map(t => <article className="track" key={t.id}><div className="cover-wrap"><img src={safeCover} alt=""/><button className="cover-play" onClick={() => choose(t)} disabled={!!t.previewUnavailable} title={t.youtubeVideoId ? "Play YouTube video" : t.previewUnavailable ? "Preview unavailable" : "Play preview"}><Play fill="currentColor" size={19}/></button></div><div className="track-info"><div><b>{t.title}</b><span>{t.artist}</span></div><button className={liked.includes(t.id) ? 'like liked' : 'like'} onClick={() => toggleLike(t.id)}><Heart fill={liked.includes(t.id) ? 'currentColor' : 'none'}/></button></div><div className="track-bottom"><span>{t.genre} · {t.mood}</span><div className="track-actions"><button className="yt-open" onClick={() => choose(t)}>{t.youtubeVideoId ? 'Play in WHISPER' : t.appleMusicId ? 'Play full track' : 'Play in WHISPER'}</button><button onClick={() => addToPlaylist(t.id)}>+ Playlist</button></div></div></article>)}</div>{searching && <div className="empty">Searching songs...</div>}{searchError && <div className="empty">{searchError}</div>}{visible.length === 0 && !searching && !searchError && <div className="empty">No songs found. Try another title or artist.</div>}</section>
       </>}
     </main>
     {showNowPlaying && <div className="now-playing-overlay">
