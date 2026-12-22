@@ -254,6 +254,7 @@ export default function App() {
       setCurrent(t); setProgress(0); setShowNowPlaying(true); setPlaying(false);
       if (!el) { setPlaybackError('The audio player is not ready. Try again.'); return; }
       el.pause();
+      delete el.dataset.providerFallbackTried;
       el.removeAttribute('src');
       el.load();
       try {
