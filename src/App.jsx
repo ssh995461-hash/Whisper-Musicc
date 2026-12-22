@@ -261,7 +261,6 @@ export default function App() {
         // directly to the media element so the browser follows the redirect as media,
         // rather than trying to parse the audio response as JSON via fetch().
         const streamEndpoint = 'https://api.audius.co/v1/tracks/' + encodeURIComponent(t.audiusTrackId) + '/stream?app_name=WhisperMusic';
-        el.crossOrigin = 'anonymous';
         el.src = streamEndpoint;
         el.load();
         await el.play();
