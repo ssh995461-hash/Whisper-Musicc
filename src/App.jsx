@@ -91,6 +91,9 @@ export default function App() {
       return
     }
     let cancelled = false
+    // YouTube documents onYouTubeIframeAPIReady as the reliable API-ready signal.
+    // A script load event alone can fire before YT.Player is available.
+    const previousReady = window.onYouTubeIframeAPIReady
     const createPlayer = () => {
       if (cancelled || !youtubeMount.current || !window.YT?.Player) return
       if (youtubePlayer.current) { try { youtubePlayer.current.destroy() } catch {} youtubePlayer.current = null }
@@ -98,7 +101,12 @@ export default function App() {
         width: '100%', height: '100%', videoId: current.youtubeVideoId,
         playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, enablejsapi: 1, origin: window.location.origin },
         events: {
-          onReady: event => { if (!cancelled) { setPlaybackError(''); event.target.playVideo() } },
+          onReady: event => {
+            if (cancelled) return
+            setPlaybackError('')
+            // Mobile browsers may block autoplay; the visible player controls remain available.
+            event.target.playVideo()
+          },
           onStateChange: event => {
             if (cancelled) return
             if (event.data === window.YT.PlayerState.PLAYING) { setPlaying(true); setPlaybackError('') }
@@ -108,21 +116,42 @@ export default function App() {
           onError: event => {
             if (!cancelled) {
               setPlaying(false)
-              const messages = { 2: 'This YouTube video link is invalid.', 5: 'This video cannot be played in the embedded player.', 100: 'This video is unavailable or private.', 101: 'The video owner does not allow playback inside other apps.', 150: 'The video owner does not allow playback inside other apps.', 153: 'YouTube could not verify this app. Open Whisper in a standalone browser tab.' }
+              const messages = {
+                2: 'This YouTube video link is invalid.',
+                5: 'YouTube could not decode this video in the embedded player.',
+                100: 'This video is unavailable or private.',
+                101: 'The video owner does not allow playback inside other apps.',
+                150: 'The video owner does not allow playback inside other apps.',
+                153: 'YouTube did not receive a valid referrer. Open Whisper from its HTTPS website in Chrome; some Android WebViews block embedded playback.'
+              }
               setPlaybackError(messages[event.data] || 'YouTube could not play this video. Try another result.')
             }
           }
         }
       })
     }
-    const loadApi = () => {
-      if (window.YT?.Player) { window.YT.ready(createPlayer); return }
-      let script = document.getElementById('whisper-youtube-iframe-api')
-      if (!script) { script = document.createElement('script'); script.id = 'whisper-youtube-iframe-api'; script.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(script) }
-      script.addEventListener('load', () => window.YT?.ready(createPlayer), { once: true })
+    const handleApiReady = () => {
+      try { previousReady?.() } catch {}
+      createPlayer()
     }
-    loadApi()
-    return () => { cancelled = true; if (youtubePlayer.current) { try { youtubePlayer.current.destroy() } catch {} youtubePlayer.current = null } }
+    if (window.YT?.Player) {
+      createPlayer()
+    } else {
+      window.onYouTubeIframeAPIReady = handleApiReady
+      let script = document.getElementById('whisper-youtube-iframe-api')
+      if (!script) {
+        script = document.createElement('script')
+        script.id = 'whisper-youtube-iframe-api'
+        script.src = 'https://www.youtube.com/iframe_api'
+        script.onerror = () => { if (!cancelled) setPlaybackError('Could not load the YouTube player. Check your internet connection and try again.') }
+        document.head.appendChild(script)
+      }
+    }
+    return () => {
+      cancelled = true
+      if (window.onYouTubeIframeAPIReady === handleApiReady) window.onYouTubeIframeAPIReady = previousReady || null
+      if (youtubePlayer.current) { try { youtubePlayer.current.destroy() } catch {} youtubePlayer.current = null }
+    }
   }, [current.youtubeVideoId, showNowPlaying])
   // Playback starts directly from user click handlers to respect browser audio permissions.
   const visible = useMemo(() => {
