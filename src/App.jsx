@@ -249,7 +249,7 @@ export default function App() {
     } catch (error) { setYoutubeLinkError(isConnectionError(error) ? offlineMessage : (error.message || 'Paste a valid YouTube video link.')) }
   }
   const next = () => { const list = current.youtubeVideoId ? searchTracks.length ? searchTracks : youtubeTrending : youtubeTrending; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i + 1 + list.length) % list.length]) }
-  const prev = () => { const list = current.youtubeVideoId ? searchTracks.length ? searchTracks : youtubeTrending : youtubeTrending.length ? youtubeTrending : tracks; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i - 1 + list.length) % list.length]) }
+  const prev = () => { const list = current.youtubeVideoId ? searchTracks.length ? searchTracks : youtubeTrending : youtubeTrending; const i = list.findIndex(t => t.id === current.id); if (list.length) choose(list[(i - 1 + list.length) % list.length]) }
   const themeByMood = {
     Chill: ['#ff668f', '#ff9fc3', '#351523'],
     Happy: ['#ff4d6d', '#ff9fba', '#3b1421'],
