@@ -55,29 +55,33 @@ export default function App() {
     const timer = window.setTimeout(() => setShowIntro(false), 5000)
     return () => window.clearTimeout(timer)
   }, [])
-  const catalogueBase = (import.meta.env.VITE_YTMUSIC_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\/$/, '');
-  const mapYouTubeTrack = item => ({ id: 'youtube-' + (item.videoId || item.id || item.browseId), youtubeVideoId: item.videoId || '', title: item.title || 'Unknown song', artist: item.artist || item.author || 'Unknown artist', album: item.album || '', mood: 'All', genre: 'YouTube Music', cover: item.artworkUrl || item.thumbnails?.at?.(-1)?.url || safeCover, audio: '', duration: item.duration || '' });
+  const youtubeKey = import.meta.env.VITE_YOUTUBE_API_KEY;
+  const mapYouTubeTrack = item => ({ id: 'youtube-' + item.id.videoId, youtubeVideoId: item.id.videoId, title: item.snippet.title, artist: item.snippet.channelTitle, mood: 'All', genre: 'YouTube', cover: item.snippet.thumbnails.high?.url || item.snippet.thumbnails.medium?.url || safeCover, audio: '' });
+  const searchYouTube = async (term, signal) => {
+    if (!youtubeKey) throw new Error('Set VITE_YOUTUBE_API_KEY in StackBlitz .env and restart the server.');
+    const params = new URLSearchParams({part:'snippet',type:'video',videoCategoryId:'10',videoEmbeddable:'true',maxResults:'20',q:term,key:youtubeKey});
+    const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + params, {signal});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message || 'YouTube search failed');
+    return (data.items || []).filter(x => x.id?.videoId).map(mapYouTubeTrack);
+  };
   useEffect(() => {
-    let cancelled = false;
-    fetch(catalogueBase + '/api/search?q=trending%20music&filter=songs&limit=30').then(r => { if (!r.ok) throw new Error('Catalogue unavailable'); return r.json(); }).then(data => { if (!cancelled) setYoutubeTrending((data.results || []).filter(x => x.videoId).map(mapYouTubeTrack)); }).catch(() => { if (!cancelled) setYoutubeTrending([]); });
-    return () => { cancelled = true; };
-  }, [catalogueBase]);
+    const controller = new AbortController();
+    searchYouTube('trending music', controller.signal).then(setYoutubeTrending).catch(e => { if(e.name !== 'AbortError') setSearchError(e.message) });
+    return () => controller.abort();
+  }, [youtubeKey]);
   useEffect(() => {
     const term = query.trim();
     if (!term) { setSearchTracks([]); setSearchError(''); setSearching(false); return; }
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setSearching(true); setSearchError('');
-      try {
-        const response = await fetch(catalogueBase + '/api/search?q=' + encodeURIComponent(term) + '&filter=songs&limit=30', { signal: controller.signal });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.detail || 'YouTube Music search failed');
-        if (!controller.signal.aborted) setSearchTracks((data.results || []).filter(x => x.videoId).map(mapYouTubeTrack));
-      } catch (error) { if (error.name !== 'AbortError' && !controller.signal.aborted) { setSearchTracks([]); setSearchError(error.message || 'YouTube Music catalogue unavailable.'); } }
-      finally { if (!controller.signal.aborted) setSearching(false); }
+      try { setSearchTracks(await searchYouTube(term, controller.signal)); }
+      catch(e) { if(e.name !== 'AbortError') { setSearchTracks([]); setSearchError(e.message); } }
+      finally { if(!controller.signal.aborted) setSearching(false); }
     }, 450);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query, catalogueBase]);
+  }, [query, youtubeKey]);
   useEffect(() => localStorage.setItem('whisper-mood-lighting', JSON.stringify(moodLighting)), [moodLighting])
   useEffect(() => localStorage.setItem('whisper-liked', JSON.stringify(liked)), [liked])
   useEffect(() => localStorage.setItem('whisper-playlists', JSON.stringify(playlists)), [playlists])
@@ -92,7 +96,7 @@ export default function App() {
       if (youtubePlayer.current) { try { youtubePlayer.current.destroy() } catch {} youtubePlayer.current = null }
       youtubePlayer.current = new window.YT.Player(youtubeMount.current, {
         width: '100%', height: '100%', videoId: current.youtubeVideoId,
-        playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, enablejsapi: 1 },
+        playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, enablejsapi: 1, origin: window.location.origin },
         events: {
           onReady: event => { if (!cancelled) { setPlaybackError(''); event.target.playVideo() } },
           onStateChange: event => {
@@ -104,7 +108,7 @@ export default function App() {
           onError: event => {
             if (!cancelled) {
               setPlaying(false)
-              const messages = { 2: 'This YouTube video link is invalid.', 5: 'This video cannot be played in the embedded player.', 100: 'This video is unavailable or private.', 101: 'The video owner does not allow playback inside other apps.', 150: 'The video owner does not allow playback inside other apps.' }
+              const messages = { 2: 'This YouTube video link is invalid.', 5: 'This video cannot be played in the embedded player.', 100: 'This video is unavailable or private.', 101: 'The video owner does not allow playback inside other apps.', 150: 'The video owner does not allow playback inside other apps.', 153: 'YouTube could not verify this app. Open Whisper in a standalone browser tab.' }
               setPlaybackError(messages[event.data] || 'YouTube could not play this video. Try another result.')
             }
           }
